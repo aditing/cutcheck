@@ -6,6 +6,22 @@
 
 ![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
 
+## Who it helps and how it fits an editing workflow
+
+CutCheck is a local, open-source pre-delivery quality-control utility for video editors preparing short-form clips, podcast excerpts, educational videos and multilingual captions. Run it **after exporting**, alongside the editor you already use:
+
+| Problem | What CutCheck does |
+| --- | --- |
+| A short clip still has captions from the full recording | Previews a separate, rebased SRT for one continuous excerpt without overwriting the original. |
+| Subtitle timing, readability or media metadata may be wrong | Flags overlapping cues, timing bounds, reading pace, dimensions, codecs and missing audio tracks. |
+| A final export may contain an unexpected black flash, black tail or freeze | Optional local decoded-picture scan highlights review timestamps. |
+| Dialogue may drop out during a caption | Optional local near-silence check flags suspect passages for listening. |
+| Findings are difficult to hand off | Seek to a warning in the local preview; export a CSV checklist or JSON report. |
+
+**Try it and verify it:** [Download the latest release](https://github.com/aditing/cutcheck/releases/latest) · [Reproduce the test suite and see its coverage](QA.md) · [Report an issue](https://github.com/aditing/cutcheck/issues) · [Maintenance checklist](MAINTENANCE.md).
+
+**Project status:** An early-stage MIT-licensed project maintained by Aditya Anand. v0.3.0 was verified with 48 automated tests and three Chromium browser workflows on Linux using synthetic files. Native macOS/Windows and NLE integration remain to be validated; external adoption has not been established. Feedback from practicing editors is welcome. The project aims to improve based on reproducible editing problems and tests rather than add features solely for their own sake. The tool complements professional editing software; it does not replace human playback review or certify an export.
+
 ## Start here
 **Download:** On GitHub, choose **Code → Download ZIP** (or a release ZIP if provided), extract the ZIP, and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
 
