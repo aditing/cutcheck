@@ -1,2 +1,86 @@
-# cutcheck
-Offline export preflight for video editors: inspect subtitles, media and audio, and create clip-relative SRT captions.
+# CutCheck
+
+**Catch caption and export problems before client delivery.** Pick an SRT and its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
+
+**Version 0.2.1 · MIT license.** Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+
+![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
+
+## Start here
+**Download:** On GitHub, choose **Code → Download ZIP** (or a release ZIP if provided), extract the ZIP, and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
+
+**Mac, step by step:**
+1. In Finder, double-click the ZIP to extract it. Inside the extracted folder, double-click **Open CutCheck.command** if your system permits it. If macOS asks you to bypass a security warning, **do not bypass it**; use Terminal below.
+2. In Terminal type `cd ` (including the space), drag the extracted **folder** from Finder into Terminal, then press Return.
+3. Run `python3 --version`, then `python3 studio.py`. The workspace opens in your browser. If it doesn't, open the exact `http://127.0.0.1:…` address printed in that Terminal window.
+4. Keep Terminal open while working; press **Control+C** in it when finished.
+
+**Windows:** Extract the ZIP, open the extracted folder in File Explorer, type `powershell` in its address bar and press Enter. Run `py --version`, then `py studio.py` (or `python studio.py` if that is your Python 3 command). Keep the window open; Ctrl+C stops it.
+
+**Linux:** Open a terminal in the extracted folder, then `python3 --version` and `python3 studio.py`. Use `--no-browser` to only print the local address.
+
+**Optional video and audio tools:** Subtitle checks and clip rebasing with a manually entered duration need Python only. Install **both ffprobe and ffmpeg** for inspecting a real video and running the optional sound scan. If you already use Homebrew on Mac: `brew install ffmpeg`. On Debian/Ubuntu: `sudo apt install ffmpeg`. For Windows and other setups, use a build linked from the [FFmpeg downloads page](https://ffmpeg.org/download.html); put the folder containing the executables on your PATH. Reopen Terminal and check `ffprobe -version` and `ffmpeg -version`. CutCheck never installs these tools for you.
+
+**Tested:** Linux, Python 3.12 and headless Chromium 158; desktop and phone-sized layouts, including real file selection, drag & drop, FFmpeg scans and output downloads. Native Windows, macOS, Safari and iPhone are not verified; viewport tests are not physical-device tests.
+
+## Your first check
+1. **Drop or choose the subtitle file.** It is checked immediately. “Try a synthetic example” needs no files.
+2. **Select the final video** for a duration/track check. FFmpeg’s **ffprobe** must be installed for this option. File badges show what has loaded or been inspected. The result updates without a separate Run button; filter the findings by errors or warnings and jump to the printed cue time in your editor. “Save QA report” creates JSON without subtitle text or source paths.
+3. **Only if the file still uses full-episode timing:** open **Clip captions → Set clip timing**, enter the exact source **in-point**, and preview. The selected export supplies clip length by default; you may instead enter the target duration. The preview shows kept, boundary-trimmed and excluded cues, checks the result against the measured export, and downloads a separate `.clip.srt`. The same file is never edited in place.
+
+**Example:** if the excerpt starts at 00:00:11.000 and lasts 8,000 ms, a source cue at 00:00:10.000–00:00:12.500 becomes 00:00:00.000–00:00:01.500. No offset is inferred from the first cue. Invalid or ambiguous timing, overlapping cues or an empty result block downloading the new SRT. Intentional overlaps are not auto-repaired. A boundary-clipped cue keeps its text; listen for words that no longer fit. For jump cuts, sped-up or reordered footage, use an editing timeline or a transcript alignment tool instead.
+
+### Optional signal-level audio review
+In **Review settings**, enable **Scan audio for near-silence during captions** for an export up to five minutes long. FFmpeg looks for at least two seconds below −50 dB in the selected default audio mix; a warning appears only if the region intersects a speech-like caption by at least 250 ms. Standalone bracketed or parenthetical stage directions and music-note symbols don't count as dialogue. It does not identify speakers, transcribe words, detect dialogue masked by music or prove the client heard anything. A missing optional decoder/track leaves the basic audit available; a video that cannot be probed can be deselected for subtitle-only review. Watch flagged passages.
+
+### Privacy, limits and language
+The UI uses a fresh **127.0.0.1-only** address; no external scripts, analytics, storage or API. A selected local video is temporarily copied to this computer’s temp folder for probing, then removed. Enabling the optional sound scan requires a second local read. Close the tab and stop the server after use. The interface accepts SRTs up to 2 MiB/5,000 blocks and video files up to 256 MiB. Larger videos can use the basic CLI directly with no extra temporary media copy. No confidential material belongs in bug reports; reports still include timing and media metadata. The included screenshot and samples use invented captions.
+
+English, Hindi and mixed-script UTF-8 text are preserved. Reading-speed warnings count code points, not words, grapheme clusters or language-specific comprehension. Thresholds are adjustable editorial suggestions, not universal accessibility guidelines.
+
+## Why combine these checks?
+Editors have reported captions retaining sequence timing after exporting a selected range ([Adobe Community example](https://community.adobe.com/questions-729/subtitle-timings-are-off-after-export-a-specific-clip-1419509)) and audio unexpectedly dropping from exports ([example](https://community.adobe.com/questions-729/premiere-pro-2022-audio-cutting-in-and-out-after-export-1384238)). These reports illustrate problems, not their prevalence. [ClipCaptionKit](https://clipcaptionkit.com/tools/split-srt-by-timestamp) and subtitle editors already perform timing adjustments; CutCheck’s intended convenience is a single private local workflow for the cut, captions and checks together. The optional signal scan uses [FFmpeg silencedetect](https://ffmpeg.org/ffmpeg-filters.html#silencedetect). No broad claim of novelty or time saved.
+
+## Test
+```sh
+python3 -m unittest discover -s tests -v
+```
+The basic UI needs only Python; media checks need FFmpeg tools. There is also an optional browser test for contributors (`scripts/browser_smoke.py`) using Playwright + Chromium with FFmpeg. If using a preinstalled Chromium, set `CHROMIUM` to its executable path. These test-only tools are not installed by the app. See QA.md for tested cases and limitations.
+
+## Command-line mode
+Requires Python 3.8+; no pip packages, API keys or network connection. Open Terminal in the extracted folder:
+
+```sh
+python3 cutcheck.py examples/clean.srt --duration-ms 8000
+python3 cutcheck.py examples/needs-review.srt --duration-ms 8000
+python3 cutcheck.py captions.srt --media final.mp4 --portrait --web-compat
+python3 cutcheck.py captions.srt --media final.mp4 --json > report.json
+python3 -m unittest discover -s tests -v
+```
+
+The first command should print **3 valid cues, 0 errors, 0 warnings**. The second intentionally exits with code 1 and identifies the overlapping cue, fast reading pace, short display time and late end. Neither CLI command changes any media or subtitle. With the optional open-source FFmpeg tools installed, the tests also generate a tiny synthetic video and exercise ffprobe; otherwise that integration test is skipped. No third-party media is bundled.
+
+## What is checked
+- Chronological starts, nonpositive duration, empty or malformed cue blocks, overlapping intervals (including nested cues), caption end vs the video track's duration or an explicit length. Uses container duration as fallback if video-track duration unavailable.
+- Advisory reading pace and minimum cue duration. A large gap check is optional since music and intentional pauses are common. Text, JSON and CI-style exit status.
+- With `--media`: coded dimensions, sample aspect ratio, rotation, derived display orientation, selected video/audio codec and presence of an audio track. Defaults to the flagged default video/audio track if present, otherwise the first usable track; cover art is excluded. No audio track and unknown duration are warnings. The basic CLI/metadata check does not detect silence. The optional Studio signal check is described above. Audio or video stream start-time offsets are not compensated for: export an aligned, zero-based timeline for comparison.
+- `--portrait` warns about nonportrait display, not exact 9:16; `--web-compat` warns about non-H.264 or non-AAC codecs, not a real device playback test. Neither option runs unless requested. Only local MP4/MOV and MKV/WebM families are accepted for probing. Use a current trusted ffprobe installation.
+
+## Result contract
+Exit **0**: no structural error (may have advisory warnings). **1**: structural/timeline errors, or warnings with `--strict`. **2**: input, CLI, encoding or dependency error (diagnostic on stderr; no JSON report). JSON reports include `version`, `valid_cues` (cues with a parseable positive interval, not a count of issue-free cues), `duration_ms`, `media`, `errors`, `warnings`, and `findings`. Each finding has severity, stable machine code, human description and, when applicable, one-based block position and start in milliseconds. Reports intentionally omit caption text and media paths.
+
+## Tune it for the actual edit
+```sh
+python3 cutcheck.py video.srt --media reel.mov --min-cue-ms 150 --max-cps 26 --max-gap-ms 2000 --tail-tolerance-ms 40
+```
+Defaults are prototype editorial preferences, **not** universal accessibility or social-platform rules. Reading pace counts normalized Unicode code points including spaces, not grapheme clusters or language-specific reading effort. Word-by-word captions and music sections may trigger intentional warnings. Validate with playback and human judgment, especially for mixed Hindi/English. Simplified UTF-8 SRT is supported: optional numeric indexes, comma/period milliseconds, optional plain i/b/u tags, blank lines between cues. No WebVTT, styling extensions, alignment, crop, millisecond speech matching, actual intelligibility or burned-in captions analysis. An SRT imported into an editor/player on a different timeline can be offset even when this report is clean.
+
+## Troubleshooting
+- **No tab opens / connection refused:** leave the launcher running. Use the current URL printed by the process; an old bookmark may point to a different port. Do not publish or forward the loopback server.
+- **Video inspection unavailable:** run `ffprobe -version` in the same terminal. If unavailable, install FFmpeg as above or remove the video for a subtitle-only check. If only the optional sound scan fails, the basic report remains available.
+- **Wrong subtitle encoding or timing:** use a UTF-8 SRT, a blank line between cues, and a positive interval with milliseconds. For clip settings, `00:12:04.250` is valid; `00:12:04:06` (frames) is not.
+- **Captions still sound wrong after a clean check:** listen in your editor. A clean structural report does not establish word timing, intelligibility, or speaker sync.
+- **Large exports:** the interface caps local video transfers at 256 MiB. Use the CLI on the original large video for a quick metadata check; the optional audio scan is for short exports.
+
+## Bugs, feedback and contribution
+Use **Issues → New issue → Bug report**. Include the version, OS, browser, enabled checks, expected vs actual behavior and the smallest *invented* SRT that reproduces it. Do not post client captions, private paths or video/audio. See [CONTRIBUTING](CONTRIBUTING.md), [maintenance](MAINTENANCE.md), [privacy](SECURITY.md) and [test coverage](QA.md). All examples are original synthetic fixtures. Licensed under [MIT](LICENSE).

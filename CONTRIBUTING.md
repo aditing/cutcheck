@@ -1,0 +1,2 @@
+# Contributing
+Try the two fixtures first. For a reproducible bug, include Python version, platform, exact command and a minimal invented example; do not upload client captions or footage. If a rotation check is wrong, coded dimensions and rotation metadata suffice. A useful patch includes one focused regression test, a short README change when behavior changes and the current unittest results. Changes to diagnostic codes or JSON fields should be documented. Do not claim a default setting is a universal reading-speed requirement.

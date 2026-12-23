@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:03,000
+We filmed this today.
+
+2
+00:00:02,800 --> 00:00:03,000
+This line flashes too quickly to read.
+
+3
+00:00:07,500 --> 00:00:09,000
+This cue exceeds an eight-second export.
