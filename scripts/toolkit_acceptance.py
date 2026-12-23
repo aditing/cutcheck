@@ -39,7 +39,7 @@ with sync_playwright() as runner:
         x=d.value; assert x.failure() is None,x.failure(); return Path(x.path()).read_bytes()
     for width in (1280,390,320):
         page.set_viewport_size({'width':width,'height':800}); fit()
-        if o.shots: o.shots.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(o.shots/f'home-{width}.png'))
+        if o.shots: o.shots.mkdir(parents=True,exist_ok=True);page.evaluate('scrollTo(0,0)');page.screenshot(path=str(o.shots/f'home-{width}.png'))
         for i in ids: go(i); fit(); back()
     page.set_viewport_size({'width':390,'height':844})
     page.locator('#search').fill('zzzz'); expect(page.locator('#noResults')).to_be_visible();page.locator('#reset').click()
@@ -69,6 +69,47 @@ with sync_playwright() as runner:
     go('color-code');page.get_by_label('HEX code').fill('#abc');page.get_by_role('button',name='Convert color').click();expect(page.locator('.result')).to_contain_text('#AABBCC');page.get_by_label('HEX code').fill('bad data');expect(page.get_by_role('button',name='Copy result')).to_be_disabled();back()
     go('image-base64');page.locator('input[type=file]').set_input_files(source);page.get_by_role('button',name='Convert to Base64').click();txt=dl(page.get_by_role('button',name='Download text'));assert base64.b64decode(txt.partition(b',')[2])==png;back()
     print('PASS: SRT/VTT/shift/transcript, redacted report, skip preserves selection, color, timecode, Base64 round-trip.')
+    # Exercise the quick-start path without a real file, as a first-time editor would.
+    for i in ids:
+        go(i)
+        if i not in ('color-code','frame-timecode'):
+            demo=page.locator('.sample-button');demo.focus();page.keyboard.press('Enter');expect(demo).to_be_hidden();expect(page.locator('input[type=file]').first).to_be_focused()
+            run=page.locator('button[type=submit]');expect(run).to_be_enabled();run.click()
+            if i.startswith('image-') and i!='image-base64': expect(page.locator('.result a[download]')).to_be_visible()
+            elif i=='cutcheck': expect(page.get_by_role('button',name='Download report')).to_be_enabled()
+            else: expect(page.get_by_role('button',name='Download')).to_be_enabled()
+        back()
+        assert page.locator(':focus').get_attribute('href')=='#'+i
+    page.locator('#search').fill('remove gps');expect(page.locator('.tool-card')).to_have_count(1);expect(page.locator('.tool-card')).to_contain_text('Metadata cleaner')
+    page.locator('#search').fill('')
+    go('image-crop');page.locator('.sample-button').click();outline=page.locator('.crop-box');expect(outline).to_be_visible()
+    page.get_by_label('Crop width (px)').fill('240')
+    assert outline.evaluate("e=>e.style.width")=='50%'
+    page.get_by_label('Left edge (px)').fill('300');expect(outline).to_be_hidden()
+    assert page.locator('input[type=file]').evaluate("e=>e.files[0].name")=='cutcheck-landscape.png'
+    field=page.locator('.file-drop')
+    def drop(file_name,mime,body):
+        field.evaluate('''(e,[name,mime,text])=>{const dt=new DataTransfer();dt.items.add(new File([text],name,{type:mime}));
+          e.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));
+          if(!e.classList.contains('over'))throw Error('No drop indication');
+          e.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));
+          if(e.classList.contains('over'))throw Error('Drop indication left active');}''',[file_name,mime,body])
+    drop('wrong.srt','text/plain','not a photo');expect(page.locator('.quick-status')).to_contain_text('selection has not changed')
+    assert page.locator('input[type=file]').evaluate("e=>e.files[0].name")=='cutcheck-landscape.png'
+    back();go('srt-transcript');field=page.locator('.file-drop');drop('drop.srt','text/plain',srt.decode())
+    page.get_by_role('button',name='Extract transcript').click();expect(page.locator('pre.result')).to_contain_text('Synthetic caption.')
+    if o.engine=='chromium':
+        ctx.grant_permissions(['clipboard-read','clipboard-write'])
+        page.get_by_role('button',name='Copy transcript').click()
+        assert 'Synthetic caption.' in page.evaluate("navigator.clipboard.readText()")
+        page.locator('textarea').fill('different input');expect(page.get_by_role('button',name='Copy transcript')).to_be_disabled()
+        back();go('frame-timecode');page.get_by_role('button',name='Calculate').click();page.get_by_role('button',name='Copy result').click();assert page.evaluate("navigator.clipboard.readText()")=='00:00:10:00'
+        back();go('color-code');page.get_by_label('HEX code').fill('#123abc');page.get_by_role('button',name='Convert color').click();page.get_by_role('button',name='Copy result').click();assert page.evaluate("navigator.clipboard.readText()")=='rgb(18, 58, 188)'
+        page.evaluate("() => { window.copyOriginal=navigator.clipboard.writeText.bind(navigator.clipboard);navigator.clipboard.writeText=()=>new Promise((_, reject)=>window.failCopy=reject) }")
+        page.get_by_role('button',name='Copy result').click();page.get_by_label('HEX code').fill('#fff');page.evaluate("() => { window.failCopy(new Error('denied')) }");expect(page.locator('.result')).to_contain_text('Select Convert color to update the result.');page.evaluate("() => { navigator.clipboard.writeText=window.copyOriginal }")
+        back();go('image-base64');page.locator('.sample-button').click();page.get_by_role('button',name='Convert to Base64').click();page.get_by_role('button',name='Copy data URL').click();assert page.evaluate("navigator.clipboard.readText()").startswith('data:image/png;base64,')
+    back()
+    print('PASS: 13 generated examples, all 15 return-focus routes, multiword alias search, crop frame, drop recovery and clipboard workflows.')
     assert not errors,errors
     assert not [(m,u) for m,u in net if urlsplit(u).scheme in ('http','https')],net
     print('PASS: no runtime page errors or HTTP(S) requests during tool use; startup requests all same-origin. Browser '+browser.version)

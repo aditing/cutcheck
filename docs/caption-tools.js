@@ -1,4 +1,5 @@
 // Local, dependency-free caption and timecode tools.
+import {copyAction} from './workspace-ux.js';
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_CUES = 10000;
 const MAX_MS = 360000000 - 1; // 99:59:59,999
@@ -147,7 +148,9 @@ function renderCaptions(container, kind) {
   output.style.whiteSpace = 'pre-wrap'; output.style.overflowWrap = 'anywhere'; output.hidden = true;
   form.append(status,output); container.append(form);
   let result = '', base = 'captions', ticket = 0;
-  function reset() { result = ''; save.disabled = true; status.textContent = ''; output.hidden = true; output.textContent = ''; }
+  const copy = copyAction('Copy '+(kind==='transcript'?'transcript':kind==='vtt'?'WebVTT':'shifted SRT'),()=>result,msg=>{status.textContent=msg;});
+  copy.disabled=true;actions.append(copy);
+  function reset() { result = ''; copy.disabled=save.disabled = true; status.textContent = ''; output.hidden = true; output.textContent = ''; }
   input.addEventListener('input', () => { ticket++; run.disabled = false; base = 'captions'; picker.value = ''; reset(); });
   if (offset) offset.addEventListener('input',reset);
   picker.addEventListener('change', async () => {
@@ -171,7 +174,7 @@ function renderCaptions(container, kind) {
       result = isShift ? shiftSrt(input.value,offset.value) : kind === 'vtt' ? srtToVtt(input.value) : srtToTranscript(input.value);
       const limited = result.length > 5000;
       output.textContent = limited ? result.slice(0,5000) + '\n…' : result;
-      output.hidden = false; save.disabled = false;
+      output.hidden = false; copy.disabled=save.disabled = false;
       status.textContent = 'Ready to download.' + (limited ? ' Showing the first 5,000 characters; the download includes everything.' : '');
     } catch (err) { status.textContent = err.message; }
   });
@@ -192,7 +195,10 @@ function renderTimecode(container) {
   form.append(el('p','hint','Zero-based, non-drop-frame (HH:MM:SS:FF). For fractional frame rates, timecode and real elapsed time differ.'));
   const actions = el('div','actions'); actions.append(button('Calculate','primary','submit')); form.append(actions);
   const status = feedback(), output = el('pre','result'); output.hidden = true; form.append(status,output);
-  function clear() { status.textContent = ''; output.hidden = true; output.textContent = ''; }
+  let copyText='';
+  const copy=copyAction('Copy result',()=>copyText,msg=>{status.textContent=msg;});
+  copy.disabled=true;actions.append(copy);
+  function clear() { copy.disabled=true;copyText='';status.textContent = ''; output.hidden = true; output.textContent = ''; }
   mode.addEventListener('change', () => {
     const fromFrames = mode.value === 'frames';
     label.textContent = fromFrames ? 'Frame count' : 'Non-drop-frame timecode';
@@ -204,7 +210,7 @@ function renderTimecode(container) {
     try {
       const r = mode.value === 'frames' ? framesToTimecode(input.value,rate.value) : timecodeToFrames(input.value,rate.value);
       output.textContent = 'Timecode: ' + r.timecode + '\nFrames: ' + r.frames + '\nElapsed: ' + r.elapsedSeconds.toFixed(3) + ' s';
-      output.hidden = false; status.textContent = 'Calculation ready.';
+      copyText=mode.value==='frames'?r.timecode:String(r.frames);copy.disabled=false;output.hidden = false; status.textContent = 'Calculation ready.';
     } catch (err) { status.textContent = err.message; }
   });
   container.append(form);

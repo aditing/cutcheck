@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 ROOT=Path(__file__).resolve().parents[1]
-FILES=('hub.js','hub.css','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js')
+FILES=('workspace-ux.js','hub.js','hub.css','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js')
 
 def build():
     docs=ROOT/'docs';docs.mkdir(exist_ok=True)

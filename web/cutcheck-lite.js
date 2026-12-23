@@ -192,7 +192,7 @@ function render(container) {
       if (mediaWarning) result.append(element('p', mediaWarning + ' Caption-only results follow. Video bounds were not checked.'));
       if (report.media) result.append(element('p', videoData.width + ' × ' + videoData.height + ' px · ' + (videoData.durationMs / 1000).toFixed(3) + ' s'));
       if (report.captions) {
-        result.append(element('p', report.captions.blocks + ' caption block(s) · ' + report.findings.length + ' finding(s)'));
+        result.append(element('p', report.captions.blocks + (report.captions.blocks===1?' caption block':' caption blocks') + ' · ' + report.findings.length + (report.findings.length===1?' finding':' findings')));
         if (report.findings.length) {
           const list = element('ul');
           for (const f of report.findings.slice(0, 40)) list.append(element('li', 'Block ' + f.cue + ': ' + messages[f.code]));

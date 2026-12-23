@@ -1,3 +1,11 @@
+# Toolkit UX refinement verification
+
+- 59 Python tests and 34 JavaScript tests passed. The Python launcher serves the new shared workspace module, and Pages includes the same source.
+- Chromium 158 on Linux exercised all 15 workspaces at viewport widths of 1280, 390 and 320 pixels, checked actual output downloads and file rejection, and processed the generated examples for all 13 file-based tools. Catalog search can find the cleaner by “remove GPS”; returning to the catalog restores focus to the tool used.
+- A synthetic landscape verified the crop overlay at half width and its removal for invalid bounds. Valid SRT drops were processed and an incompatible drop preserved the selected image. Clipboard checks verified the transcript, timecode, CSS RGB value and Base64 data URL. The toolkit made no HTTP requests during the tested tool operations.
+- Independent review reproduced lost keyboard focus during example loading and delayed clipboard permission rejection overwriting newer color state. Both were fixed and verified in Chromium.
+- These were desktop Chromium and emulated phone-width checks, not physical iPhone/Safari or screen-reader validation.
+
 # Verification: CutCheck 0.4.0 toolkit
 
 **91 automated checks passed:** 59 Python checks (including native probe/FFmpeg and loopback integration) and 32 Node checks for the browser-only tools and registry. All ran on Linux with synthetic files and no skipped cases. Source review was independent of implementation and led to fixes for routing/focus, stale color conversion state, and control layout.

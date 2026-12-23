@@ -80,7 +80,9 @@ function renderImage(container, op, action) {
   form.append(el('small','JPG, PNG or WebP · up to 32 MiB and 24 MP. Exports are still images.'));
   const info=el('p','Choose an image to begin.','source-info');info.setAttribute('role','status');
   const thumb=el('img',null,'preview');thumb.alt='Source image preview';thumb.hidden=true;
-  form.append(info,thumb,fields);
+  const frame=el('div',null,'source-frame'), cropBox=el('div',null,'crop-box');
+  cropBox.setAttribute('aria-hidden','true');cropBox.hidden=true;
+  frame.hidden=true;frame.append(thumb,cropBox);form.append(info,frame,fields);
   const opts={}; const add=(key,label,node)=>opts[key]=field(fields,label,node);
   if(!['inspect','palette'].includes(op)){
     add('format','Output format',select(Object.entries(formats).filter(([k])=>op!=='compress'||k!=='png')));
@@ -94,7 +96,7 @@ function renderImage(container, op, action) {
     add('w','Width (px)',number(1,maxSide,''));add('h','Height (px)',number(1,maxSide,''));
   }
   if(op==='crop'){
-    fields.append(el('small','Coordinates start at the top-left of the displayed source.'));
+    fields.append(el('small','The outlined area will be kept. Coordinates start at the top-left of the source.'));
     add('x','Left edge (px)',number(0,maxSide,0));add('y','Top edge (px)',number(0,maxSide,0));
     add('w','Crop width (px)',number(1,maxSide,''));add('h','Crop height (px)',number(1,maxSide,''));
   }
@@ -110,12 +112,19 @@ function renderImage(container, op, action) {
   container.replaceChildren(form,out);
   let src=null, srcUrl='', outUrl='', revision=0, loading=0, disposed=false;
   const clearOut=()=>{if(outUrl)URL.revokeObjectURL(outUrl);outUrl='';out.replaceChildren();};
-  const release=()=>{thumb.removeAttribute('src');thumb.hidden=true;if(srcUrl)URL.revokeObjectURL(srcUrl);srcUrl='';src=null;};
+  const release=()=>{thumb.removeAttribute('src');thumb.hidden=frame.hidden=true;cropBox.hidden=true;if(srcUrl)URL.revokeObjectURL(srcUrl);srcUrl='';src=null;};
   const setReady=()=>{btn.disabled=!src;btn.textContent=action;};
   const formatState=()=>{if(opts.format){const off=opts.format.value==='png';opts.quality.disabled=off;opts.quality.parentElement.hidden=off;}};
+  function updateCrop(){
+    if(op!=='crop'||!src)return;
+    const x=opts.x.valueAsNumber,y=opts.y.valueAsNumber,w=opts.w.valueAsNumber,h=opts.h.valueAsNumber;
+    if (![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<=0||h<=0||x+w>src.w||y+h>src.h){cropBox.hidden=true;return;}
+    cropBox.hidden=false;
+    Object.assign(cropBox.style,{left:100*x/src.w+'%',top:100*y/src.h+'%',width:100*w/src.w+'%',height:100*h/src.h+'%'});
+  }
   formatState();
   fields.addEventListener('input',e=>{
-    ++revision;clearOut();setReady();formatState();
+    ++revision;clearOut();setReady();formatState();updateCrop();
     if(op==='resize' && src && opts.lock.checked){
       if(e.target===opts.h && Number(opts.h.value)>0)opts.w.value=Math.max(1,Math.round(opts.h.value*src.w/src.h));
       else if((e.target===opts.w || e.target===opts.lock) && Number(opts.w.value)>0)opts.h.value=Math.max(1,Math.round(opts.w.value*src.h/src.w));
@@ -134,12 +143,12 @@ function renderImage(container, op, action) {
       await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(new Error('The browser could not decode this image.'));img.src=url;});
       if(disposed || token!==loading)return;
       const {w,h}=dimensions(img.naturalWidth,img.naturalHeight);
-      src={img,w,h,file:f,kind:header.kind};srcUrl=url;url='';thumb.src=srcUrl;thumb.hidden=false;
+      src={img,w,h,file:f,kind:header.kind};srcUrl=url;url='';thumb.src=srcUrl;thumb.hidden=frame.hidden=false;
       info.textContent=f.name+' · '+formats[header.kind]+' · '+w+' × '+h+' px · '+size(f.size);
       if(opts.w){opts.w.value=w;opts.h.value=h;}
       if(opts.x){opts.x.value=0;opts.y.value=0;}
       if(opts.format && !['compress','convert','clean'].includes(op))opts.format.value=header.kind;
-      formatState();setReady();
+      formatState();updateCrop();setReady();
     }catch(e){if(!disposed && token===loading)info.textContent=e.message;}
     finally{if(url)URL.revokeObjectURL(url);}
   });

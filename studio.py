@@ -13,7 +13,7 @@ ROOT=Path(__file__).resolve().parent
 MAX_MEDIA=256*1024*1024
 PICTURE_SLOT=threading.BoundedSemaphore(1)
 FILES={'/':('web/hub.html','text/html; charset=utf-8'),'/cutcheck':('web/index.html','text/html; charset=utf-8'),'/app.js':('web/app.js','application/javascript; charset=utf-8'),'/style.css':('web/style.css','text/css; charset=utf-8'),'/hub.css':('web/hub.css','text/css; charset=utf-8')}
-for filename in ('hub.js','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js'):
+for filename in ('workspace-ux.js','hub.js','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js'):
     FILES['/'+filename]=('web/'+filename,'application/javascript; charset=utf-8')
 
 class Handler(BaseHTTPRequestHandler):

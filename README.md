@@ -26,7 +26,7 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 
 **[Open the live web toolkit](https://aditing.github.io/cutcheck/)** — 15 browser-local tools, no account or file uploads.
 
-The new homepage includes a searchable catalog and dedicated workspaces for 15 local tools.
+Search by task (for example, **remove GPS** or **subtitle delay**) or browse by category. In the 13 file-based tools, choose **Try an example** to work with a generated landscape image or two sample captions; you don’t need to provide a file. On supported browsers, you can also drop your own file onto its labeled field. The cropper outlines the selected rectangle before export, and caption, timecode, color and Base64 tools offer one-click copying. Nothing is stored between sessions.
 
 ![Actual 0.4.0 toolkit homepage, tested with synthetic examples](CutCheck-tools.png)
 
