@@ -2,7 +2,7 @@
 
 **Catch caption and export problems before client delivery.** Pick an SRT and its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
 
-**Version 0.2.1 · MIT license.** Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+**Version 0.3.0 · MIT license.** Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
 
 ![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
 
@@ -30,6 +30,22 @@
 
 **Example:** if the excerpt starts at 00:00:11.000 and lasts 8,000 ms, a source cue at 00:00:10.000–00:00:12.500 becomes 00:00:00.000–00:00:01.500. No offset is inferred from the first cue. Invalid or ambiguous timing, overlapping cues or an empty result block downloading the new SRT. Intentional overlaps are not auto-repaired. A boundary-clipped cue keeps its text; listen for words that no longer fit. For jump cuts, sped-up or reordered footage, use an editing timeline or a transcript alignment tool instead.
 
+### Review visible export glitches (optional)
+Add your finished video and SRT, open **Review settings** and enable **Scan for black frames and frozen pictures** only when useful. It decodes the selected video locally. This is **not** part of the default metadata check.
+
+A near-black frame between cuts, a long still image or an unexpected black tail can be easy to miss. Click a finding’s timestamp to pause and seek the local preview. For example, a one-frame flash at 10 fps is 0.100 s; **Check ending** identifies a near-black span that continues through the last decoded picture. A fade to black, a static title and a deliberately held image may all be correct. The tool does not repair footage or certify delivery.
+
+**What is measured:** Actual decoded presentation timestamps, not an assumed frame rate. Frames are fitted into a 480 × 480 analysis box without dropping frames. FFmpeg blackdetect flags a frame when at least 98% of the proxy’s pixels fall below its 5% luma threshold. Freezedetect flags low-change stretches of at least 1.5 s at −50 dB difference. It is not exact duplicate-frame matching. It will miss many kinds of corruption, short held frames, fine local motion and non-black flashes. Proxies may differ from a color-managed master (especially HDR or alpha). A freeze shorter than the sampling evidence or a high-motion discontinuity can be missed. “Coverage” is the selected video track, not an independent measurement of audio coverage.
+
+**Limits and failures:** At most five minutes, 18,000 decoded frames, up to 4096 × 2160 pixels in either orientation, 256 MiB local video selection and a 90-second decode timeout. Only one picture scan runs at once. Missing/incompatible FFmpeg filters, undecodable input, uncertain end timing or an exceeded bound produce an explicit incomplete-check warning rather than a clean picture result. No scanning is done in the background after the server is shut down. If a particular FFmpeg build does not support these options, use a current build; the default checks still work.
+
+### Review at a timestamp and hand off a checklist
+CutCheck’s preview uses the selected local file directly in your browser. A supported video can be played, paused or scrubbed with native controls. When a timestamp is available and within the playing file, activate it by mouse or keyboard to seek and pause. Browser codec support varies; if playback fails, read the timestamp in your editor instead. A clean scan is not proof that a particular browser or client device can play a file.
+
+**Download checklist** writes a standard CSV with severity, stable issue code, start and end time where known, cue number where relevant and a short fixed review action. The CSV excludes file paths, original file names, free-text metadata and subtitle content. Untimed findings have blank time fields. Use it in a spreadsheet or as a manual review list beside your editor; it does **not** import markers into an NLE or modify an editor timeline. JSON reports also omit source text but contain more technical metadata.
+
+![Synthetic export reviewed locally, with time-stamped picture findings and a preview](CutCheck-picture.png)
+
 ### Optional signal-level audio review
 In **Review settings**, enable **Scan audio for near-silence during captions** for an export up to five minutes long. FFmpeg looks for at least two seconds below −50 dB in the selected default audio mix; a warning appears only if the region intersects a speech-like caption by at least 250 ms. Standalone bracketed or parenthetical stage directions and music-note symbols don't count as dialogue. It does not identify speakers, transcribe words, detect dialogue masked by music or prove the client heard anything. A missing optional decoder/track leaves the basic audit available; a video that cannot be probed can be deselected for subtitle-only review. Watch flagged passages.
 
@@ -39,7 +55,7 @@ The UI uses a fresh **127.0.0.1-only** address; no external scripts, analytics, 
 English, Hindi and mixed-script UTF-8 text are preserved. Reading-speed warnings count code points, not words, grapheme clusters or language-specific comprehension. Thresholds are adjustable editorial suggestions, not universal accessibility guidelines.
 
 ## Why combine these checks?
-Editors have reported captions retaining sequence timing after exporting a selected range ([Adobe Community example](https://community.adobe.com/questions-729/subtitle-timings-are-off-after-export-a-specific-clip-1419509)) and audio unexpectedly dropping from exports ([example](https://community.adobe.com/questions-729/premiere-pro-2022-audio-cutting-in-and-out-after-export-1384238)). These reports illustrate problems, not their prevalence. [ClipCaptionKit](https://clipcaptionkit.com/tools/split-srt-by-timestamp) and subtitle editors already perform timing adjustments; CutCheck’s intended convenience is a single private local workflow for the cut, captions and checks together. The optional signal scan uses [FFmpeg silencedetect](https://ffmpeg.org/ffmpeg-filters.html#silencedetect). No broad claim of novelty or time saved.
+Editors have reported captions retaining sequence timing after exporting a selected range ([Adobe Community example](https://community.adobe.com/questions-729/subtitle-timings-are-off-after-export-a-specific-clip-1419509)) and audio unexpectedly dropping from exports ([example](https://community.adobe.com/questions-729/premiere-pro-2022-audio-cutting-in-and-out-after-export-1384238)). These reports illustrate problems, not their prevalence. [ClipCaptionKit](https://clipcaptionkit.com/tools/split-srt-by-timestamp) and subtitle editors already perform timing adjustments; CutCheck’s intended convenience is a single private local workflow for the cut, captions and checks together. The optional signal scan uses [FFmpeg silencedetect](https://ffmpeg.org/ffmpeg-filters.html#silencedetect). No broad claim of novelty or time saved. Editors have also described [black frames at transitions](https://community.adobe.com/bug-reports-728/warp-stabilizer-causing-black-frames-at-transitions-1640267) and [extra time at the end of an export](https://community.adobe.com/bug-reports-728/export-adds-several-seconds-to-render-even-though-out-is-marked-1554460). Tools such as [Frame Checker](https://github.com/kuvk/frame-checker) already check black and frozen frames. CutCheck combines review with the captions and final cut; its checks use documented [blackdetect](https://ffmpeg.org/ffmpeg-filters.html#blackdetect_002c-blackdetect_005fvulkan) and [freezedetect](https://ffmpeg.org/ffmpeg-filters.html#freezedetect) filters.
 
 ## Test
 ```sh
@@ -73,7 +89,7 @@ Exit **0**: no structural error (may have advisory warnings). **1**: structural/
 ```sh
 python3 cutcheck.py video.srt --media reel.mov --min-cue-ms 150 --max-cps 26 --max-gap-ms 2000 --tail-tolerance-ms 40
 ```
-Defaults are prototype editorial preferences, **not** universal accessibility or social-platform rules. Reading pace counts normalized Unicode code points including spaces, not grapheme clusters or language-specific reading effort. Word-by-word captions and music sections may trigger intentional warnings. Validate with playback and human judgment, especially for mixed Hindi/English. Simplified UTF-8 SRT is supported: optional numeric indexes, comma/period milliseconds, optional plain i/b/u tags, blank lines between cues. No WebVTT, styling extensions, alignment, crop, millisecond speech matching, actual intelligibility or burned-in captions analysis. An SRT imported into an editor/player on a different timeline can be offset even when this report is clean.
+Defaults are prototype editorial preferences, **not** universal accessibility or social-platform rules. Reading pace counts normalized Unicode code points including spaces, not grapheme clusters or language-specific reading effort. Word-by-word captions and music sections may trigger intentional warnings. Validate with playback and human judgment, especially for mixed Hindi/English. Simplified UTF-8 SRT is supported: optional numeric indexes, comma/period milliseconds, optional plain i/b/u tags, blank lines between cues. No WebVTT, styling extensions, dialogue alignment, cropping, millisecond speech matching, intelligibility or burned-in caption analysis. An SRT imported into an editor/player on a different timeline can be offset even when this report is clean.
 
 ## Troubleshooting
 - **No tab opens / connection refused:** leave the launcher running. Use the current URL printed by the process; an old bookmark may point to a different port. Do not publish or forward the loopback server.

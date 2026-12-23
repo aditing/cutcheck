@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 · Review the export
+- Opt-in, bounded black-frame, black-tail and low-change/freeze checks on the delivered video. Per-frame timing, exact checked range, no automatic repairs.
+- Private browser preview: seek available findings without uploading or changing the file; visible alternative for unsupported playback.
+- Download a timing-only CSV checklist alongside the QA JSON. No native NLE marker import claimed.
+
+
 ## 0.2.1 · Editor workspace
 - Drag and drop or select inputs, see named file and scan states, and remove either input without restarting.
 - Filter findings by severity and see their cue locations. Keyboard focus, reduced-motion support, mobile layout, and metadata-only downloads are preserved.

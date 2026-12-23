@@ -145,7 +145,7 @@ def analyze(payload):
         if not isinstance(sound,dict):raise ValueError('Invalid audio analysis.')
         for a,b,cs in speech_like_intersections(text,sound.get('ranges')):
             add('warning','quiet_during_caption',f'{(b-a)/1000:.1f}s of near-silence overlaps speech-like text; listen to this part.',cs[0],a)
-    return {'audio_checked':sound is not None,'version':'0.2.1','valid_cues':valid,'duration_ms':target,'media':media,
+    return {'audio_checked':sound is not None,'version':'0.3.0','valid_cues':valid,'duration_ms':target,'media':media,
             'errors':sum(f['level']=='error' for f in findings),'warnings':sum(f['level']=='warning' for f in findings),
             'findings':findings,'counts':counts,'offset_ms':time_value(payload.get('inpoint')) if is_rebase else None,
             'clip_length_ms':duration,'details':details,'output':text if is_rebase and text else None}

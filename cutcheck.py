@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 
-VERSION = '0.2.1'
+VERSION = '0.3.0'
 STAMP = r'(\d{2,}):([0-5]\d):([0-5]\d)[,\.](\d{3})'
 TIMING = re.compile(r'^' + STAMP + r'\s*-->\s*' + STAMP + r'$')
 TAGS = re.compile(r'</?(?:i|b|u)>', re.I)

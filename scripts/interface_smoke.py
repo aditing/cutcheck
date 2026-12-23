@@ -33,7 +33,7 @@ def main():
             p.get_by_text('Original captions checked.',exact=False).wait_for()
             assert p.locator('#srtDesc').inner_text()=='podcast-excerpt.srt'
             assert p.locator('#srtBadge').inner_text()=='Loaded' and p.locator('#videoBadge').inner_text()=='Inspected'
-            assert p.locator('.stamp',has_text='00:00:02.800').count()>0
+            assert p.locator('.stamp, .seek',has_text='00:00:02.800').count()>0
             with p.expect_download() as download:p.locator('#saveReport').click()
             report=Path(download.value.path()).read_text();assert 'podcast-excerpt' not in report and 'This cue exceeds' not in report
             p.get_by_role('button',name='Warnings',exact=True).click();assert p.locator('#issues .level:not(.warning)').count()==0 and p.locator('#issues .warning').count()>0

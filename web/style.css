@@ -6,3 +6,5 @@
 
 .pick-action{align-self:flex-end;order:0;position:absolute;right:15px;bottom:15px;pointer-events:none;background:#fffdf8;border:1px solid #bcb5a9;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:650;color:#373430}.drop .file-info,.drop small{padding-right:76px}.drop input{z-index:2}.drop:focus-within .pick-action,.drop:hover .pick-action{border-color:#8f583e}
 @media(max-width:530px){.pick-action{right:10px;bottom:10px;padding:3px 6px}.drop small{font-size:11px}}
+
+.side{display:grid;gap:14px;min-width:0}.playercard h2{font-size:23px}.playercard p{color:var(--muted);font-size:13px;margin:8px 0}.playercard video{display:block;width:100%;height:190px;object-fit:contain;background:#252429;border-radius:7px;margin-top:10px}.playercard p:last-child{margin-bottom:0}.seek{padding:3px 7px;font:11px var(--mono);color:#6f3324;background:#f6e9df;border:1px solid #d4b6a5}.seek:hover{background:#f2d4c4}.seek:focus-visible{outline-offset:1px}.stamp-note{color:var(--muted);font-size:11px}
