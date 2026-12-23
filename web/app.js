@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const ids=['srt','video','demo','duration','cps','mincue','portrait','codec','audio','inpoint','length','preview','status','result','stats','mediaInfo','issues','saveReport','map','counts','mapping','saveSrt','clip','filters','busy','empty','clearSrt','clearVideo','clearRow','picture','saveCsv','player','playerCard','playState'];
+const ids=['srt','video','demo','duration','cps','mincue','portrait','codec','audio','inpoint','length','preview','status','result','stats','mediaInfo','issues','saveReport','map','counts','mapping','saveSrt','clip','filters','busy','empty','clearSrt','clearVideo','clearRow','picture','saveCsv','player','playerCard','playState','delivery','fps','maxlines','linechars','captionTools','saveVtt','saveText'];
 const ui=Object.fromEntries(ids.map(k=>[k,$(k)]));
 const token=document.querySelector('meta[name="cutcheck-token"]').content;
 const example='1\n00:00:10,000 --> 00:00:12,500\nThis starts before the clip.\n\n2\n00:00:13,000 --> 00:00:15,000\nअब यह सही समय पर है।\n\n3\n00:00:18,500 --> 00:00:21,000\nThis ends after the clip.\n';
@@ -16,7 +16,7 @@ function displayName(kind,override){
  const drop=$(kind+'Drop');$(kind+'Action').textContent=(file||demo)?'Replace file':'Choose file';
  drop.classList.toggle('selected',!!(file||demo));drop.classList.toggle('invalid',['Needs attention','Not added'].includes(override));
  $(kind+'Desc').textContent=file?file.name:(demo?'Example episode.srt':(kind==='srt'?'Drop a subtitle file here':'Drop an exported video here'));
- $(kind+'Badge').textContent=override||(file?'Selected':(demo?'Demo loaded':kind==='srt'?'Required':'Optional'));
+ $(kind+'Badge').textContent=override||(file?'Selected':(demo?'Demo loaded':'Optional'));
  ui.clearSrt.hidden=!(ui.srt.files[0]||state.demo);ui.clearVideo.hidden=!ui.video.files[0];ui.clearRow.hidden=ui.clearSrt.hidden&&ui.clearVideo.hidden;
 }
 function clearDemo(){if(state.demo){state.demo=null;ui.duration.value='';ui.inpoint.value='';ui.length.value='';}}
@@ -81,13 +81,18 @@ function findings(){
 ui.filters.addEventListener('click',e=>{const b=e.target.closest('button');if(b){state.filter=b.dataset.level;findings();}});
 function render(data,isClip){
  state.report=data;ui.result.hidden=false;ui.empty.hidden=true;
- ui.stats.replaceChildren(...[[data.valid_cues,'Timed cues','idle'],[data.errors,'Errors','error'],[data.warnings,'Warnings','warning']].map(([n,label,tone])=>{const div=el('div','stat');div.dataset.tone=n?tone:'idle';div.append(el('strong','',n),document.createTextNode(label));return div;}));
+ ui.stats.replaceChildren(...[[data.caption_checked?data.valid_cues:'—',data.caption_checked?'Timed cues':'Captions not checked','idle'],[data.errors,'Errors','error'],[data.warnings,'Warnings','warning']].map(([n,label,tone])=>{const div=el('div','stat');div.dataset.tone=n?tone:'idle';div.append(el('strong','',n),document.createTextNode(label));return div;}));
  let m=data.media;
  ui.mediaInfo.textContent=m?('Export: '+m.width+'×'+m.height+' coded · '+m.orientation+' display · '+(m.video_codec||'no video')+' / '+(m.audio_codec||'no audio')+' · '+time(m.duration_ms)):('Subtitle only'+(data.duration_ms?' · timeline '+time(data.duration_ms):' · bounds not checked without export duration'));
+ if(m?.display_width&&m?.display_height)ui.mediaInfo.textContent+=' · '+m.display_width+'×'+m.display_height+' display dimensions';
+ if(m?.avg_fps)ui.mediaInfo.textContent+=' · average '+m.avg_fps.toFixed(3)+' fps';
+ if(m?.audio_sample_rate)ui.mediaInfo.textContent+=' · '+m.audio_sample_rate+' Hz';
+ if(m?.audio_channels)ui.mediaInfo.textContent+=' · '+m.audio_channels+' audio channel(s)';
+ ui.captionTools.hidden=!data.caption_exports||data.errors>0;
  if(data.picture_check){const c=data.picture_check;ui.mediaInfo.textContent+=' · picture scan '+time(c.start_ms)+'–'+time(c.end_ms)+' ('+c.frames+' frames)';}
  if(data.audio_checked)ui.mediaInfo.textContent+=' · audio signal scan complete (not a speech check)';
  findings();
- show((isClip?'New clip captions':'Original captions')+' checked. '+(data.errors?'Review the errors before delivery.':(data.warnings?'Review the warnings.':'No issues found in these checks.')),data.errors?'error':data.warnings?'warning':'good');
+ show((isClip?'New clip captions':data.caption_checked?'Original captions':'Video export')+' checked. '+(data.errors?'Review the errors before delivery.':(data.warnings?'Review the warnings.':'No issues found in these checks.')),data.errors?'error':data.warnings?'warning':'good');
  if(isClip){
   ui.map.hidden=false;const c=data.counts;ui.counts.textContent=c.kept+' kept and rebased · '+c.clipped+' trimmed at a boundary · '+c.excluded+' outside the clip.';
   const lines=data.details.slice(0,100).map(x=>'Cue '+x.source_cue+' · '+x.action+' · '+time(x.old_start)+' to '+time(x.old_end)+(x.new_start==null?'':' → '+time(x.new_start)+' to '+time(x.new_end)));
@@ -108,14 +113,15 @@ async function audit(rebase=false){
  const gen=invalidate(),f=ui.srt.files[0],video=ui.video.files[0];
  displayName('srt');displayName('video');refreshPlayer(video||null);
  for(const [k,file] of [['srt',f],['video',video]]){const msg=problem(k,file);if(msg){displayName(k,'Needs attention');$(k+'Desc').textContent=file.name+' · '+msg;show(msg,'error');return;}}
- if(!f&&!state.demo){ui.empty.hidden=false;show(video?'Video selected. Add a subtitle track to start.':'Waiting for a subtitle file.');return;}
+ if(!f&&!state.demo&&!video){ui.empty.hidden=false;show('Waiting for a subtitle track or video.');return;}
+ if(rebase&&!f&&!state.demo){ui.empty.hidden=false;show('Choose a subtitle track before using clip timing.','error');return;}
  let phase='srt';
  try{
   if(f&&f.size>2*1024*1024)throw Error('Choose a subtitle file no larger than 2 MiB.');
-  show('Reading the subtitle track…','busy');displayName('srt','Reading…');
+  if(f||state.demo){show('Reading the subtitle track…','busy');displayName('srt','Reading…');}
   let srt=state.demo;if(f){let buf=await f.arrayBuffer();try{srt=new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch{throw Error('This subtitle file is not UTF-8. Save a UTF-8 copy and choose it again.');}}
   if(gen!==state.generation)return;
-  displayName('srt',state.demo?'Demo loaded':'Loaded');phase='video';
+  if(f||state.demo)displayName('srt',state.demo?'Demo loaded':'Loaded');phase='video';
   if(video){show('Inspecting the exported video…','busy');displayName('video','Checking…');}
   let media=await mediaDetails(video);if(gen!==state.generation)return;
   if(video)displayName('video','Inspected');
@@ -128,10 +134,10 @@ async function audit(rebase=false){
   let pictureData=null,pictureNotice=null;
   if(ui.picture.checked&&video){show('Checking every video frame for black and frozen intervals…','busy');try{pictureData=await pictureDetails(video);}catch(e){pictureNotice=e.message;}}
   if(gen!==state.generation)return;phase='audit';
-  show(rebase?'Checking the new clip timeline…':'Checking caption timing…','busy');
-  state.name=f?f.name.replace(/\.srt$/i,''):'example';
+  show(rebase?'Checking the new clip timeline…':srt!==null?'Checking caption timing…':'Checking delivery metadata…','busy');
+  state.name=f?f.name.replace(/\.srt$/i,''):state.demo?'example':video.name.replace(/\.[^.]+$/,'');
   let duration=rebase?(ui.length.value.trim()||media?.duration_ms||ui.duration.value.trim()):(media?.duration_ms||ui.duration.value.trim());
-  let payload={srt,sound,mode:rebase?'rebase':'audit',duration,media,inpoint:ui.inpoint.value.trim(),max_cps:ui.cps.value,min_cue_ms:ui.mincue.value,portrait:ui.portrait.checked,web_compat:ui.codec.checked};
+  let payload={srt,sound,mode:rebase?'rebase':'audit',duration,media,inpoint:ui.inpoint.value.trim(),max_cps:ui.cps.value,min_cue_ms:ui.mincue.value,portrait:ui.portrait.checked,web_compat:ui.codec.checked,max_lines:ui.maxlines.value,max_line_chars:ui.linechars.value,delivery_profile:ui.delivery.value,delivery_fps:ui.fps.value,export_captions:true};
   let data=await post('/audit',JSON.stringify(payload),'application/json');
   if(pictureData){data.picture_check=pictureData.coverage;data.findings.push(...pictureData.findings);data.warnings+=pictureData.findings.length;}
   if(ui.picture.checked&&!video)pictureNotice='Select a video to run this check.';
@@ -142,7 +148,7 @@ async function audit(rebase=false){
  }catch(e){if(gen===state.generation){if(phase==='srt'||phase==='video')displayName(phase,'Needs attention');show(e.message,'error');}}
 }
 ui.srt.addEventListener('change',()=>{clearDemo();audit();});
-for(const x of ['video','duration','cps','mincue','portrait','codec','audio','picture'])ui[x].addEventListener('change',()=>audit());
+for(const x of ['video','duration','cps','mincue','portrait','codec','audio','picture','delivery','fps','maxlines','linechars'])ui[x].addEventListener('change',()=>audit());
 ui.clearSrt.addEventListener('click',()=>{ui.srt.value='';clearDemo();audit();ui.srt.focus();});
 ui.clearVideo.addEventListener('click',()=>{ui.video.value='';state.audioFile=null;state.audioPromise=null;audit();ui.video.focus();});
 for(const k of ['srt','video']){
@@ -163,10 +169,12 @@ for(const x of ['inpoint','length'])ui[x].addEventListener('input',()=>{invalida
 ui.preview.addEventListener('click',()=>audit(true));
 ui.demo.addEventListener('click',()=>{ui.srt.value='';ui.video.value='';ui.audio.checked=false;ui.picture.checked=false;ui.duration.value='8000';ui.inpoint.value='00:00:11.000';ui.length.value='8000';state.demo=example;ui.clip.open=true;audit();});
 function save(text,type,name){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
-ui.saveReport.addEventListener('click',()=>{if(state.report){const {output,...meta}=state.report;save(JSON.stringify(meta,null,2)+'\n','application/json',state.name+'.qa.json');}});
+ui.saveReport.addEventListener('click',()=>{if(state.report){const {output,caption_exports,...meta}=state.report;save(JSON.stringify(meta,null,2)+'\n','application/json',state.name+'.qa.json');}});
+ui.saveVtt.addEventListener('click',()=>{if(state.report?.caption_exports&&!state.report.errors)save(state.report.caption_exports.vtt,'text/vtt;charset=utf-8',state.name+'.vtt');});
+ui.saveText.addEventListener('click',()=>{if(state.report?.caption_exports&&!state.report.errors)save(state.report.caption_exports.transcript,'text/plain;charset=utf-8',state.name+'.transcript.txt');});
 ui.saveSrt.addEventListener('click',()=>{if(state.report?.output&&!state.report.errors)save(state.report.output,'application/x-subrip;charset=utf-8',state.name+'.clip.srt');});
 
-const steps={black_interval:'Inspect cut or fade',trailing_black:'Check export ending',leading_black:'Check export opening',all_black_picture:'Review whole picture',frozen_picture:'Check still or freeze',quiet_during_caption:'Listen to indicated mix',past_video_end:'Check caption bounds',reading_pace:'Review reading pace',short_cue:'Review display time',picture_check_unavailable:'Review picture in editor',audio_check_unavailable:'Review audio in editor'};
+const steps={black_interval:'Inspect cut or fade',trailing_black:'Check export ending',leading_black:'Check export opening',all_black_picture:'Review whole picture',frozen_picture:'Check still or freeze',quiet_during_caption:'Listen to indicated mix',past_video_end:'Check caption bounds',reading_pace:'Review reading pace',short_cue:'Review display time',too_many_lines:'Review caption layout',long_caption_line:'Review caption line length',delivery_dimensions:'Check export dimensions',delivery_fps:'Check average frame rate',delivery_dimensions_unknown:'Verify dimensions in editor',delivery_fps_unknown:'Verify frame rate in editor',quiet_audio:'Listen to indicated mix',picture_check_unavailable:'Review picture in editor',audio_check_unavailable:'Review audio in editor'};
 function checklist(data){
  const rows=[['severity','code','start_time','end_time','cue','action']];
  for(const f of data.findings){

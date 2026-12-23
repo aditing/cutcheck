@@ -13,7 +13,7 @@ def main():
             b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True)
             pg=b.new_page(accept_downloads=True,viewport={'width':390,'height':844});errs=[]
             pg.on('pageerror',lambda e:errs.append(str(e)))
-            pg.goto('http://'+srv.address);t=time.monotonic()
+            pg.goto('http://'+srv.address+'/cutcheck');t=time.monotonic()
             pg.get_by_role('button',name='Try a synthetic example').click()
             pg.get_by_text('Original captions checked.',exact=False).wait_for()
             pg.get_by_role('button',name='Preview new SRT').click()

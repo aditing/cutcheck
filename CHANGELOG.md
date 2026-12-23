@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 · Local creative toolkit
+- Searchable homepage with 15 local image, caption and editor utility workspaces.
+- Browser-only CutCheck Lite plus full local CutCheck for optional FFmpeg audio and picture scans.
+- Full CutCheck accepts video-only review, optional resolution/FPS targets, extra metadata, caption line limits and VTT/transcript exports.
+- No account, external uploads or telemetry for tools. No native Resolve integration claimed.
+
 ## 0.3.0 · Review the export
 - Opt-in, bounded black-frame, black-tail and low-change/freeze checks on the delivered video. Per-frame timing, exact checked range, no automatic repairs.
 - Private browser preview: seek available findings without uploading or changing the file; visible alternative for unsupported playback.

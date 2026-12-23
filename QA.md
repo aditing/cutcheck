@@ -1,3 +1,17 @@
+# Verification: CutCheck 0.4.0 toolkit
+
+**91 automated checks passed:** 59 Python checks (including native probe/FFmpeg and loopback integration) and 32 Node checks for the browser-only tools and registry. All ran on Linux with synthetic files and no skipped cases. Source review was independent of implementation and led to fixes for routing/focus, stale color conversion state, and control layout.
+
+**Actual Chromium 158.0.8127.0:** 15/15 tool routes and forms opened; search, reset, category counts, keyboard skip preservation, layout widths 1280/390/320 px, all eight image utilities, real PNG/JPG/WebP encoding and output downloads, corrupt inputs, stale-download invalidation, SRT conversion/shift/transcript, report redaction, color conversion, frame calculator, Base64 round-trip, and browser-reported video-only WebM metadata passed. The toolkit acceptance run captured no page errors and no HTTP(S) requests during tool use; initial assets loaded only from the same origin. All image/video inputs were synthetic. The screenshot files depict the actual tested interface.
+
+**Advanced local workspace:** all four Chromium workflows passed: delivery metadata and line-check exports, original caption/rebase/audio checks, interactive drag/drop + responsive + optional audio busy state, and actual picture scan with timestamp seek / JSON-CSV downloads. Original synthetic source bytes were unchanged. No native Resolve import is included.
+
+**Limits:** Chrome on Linux only. No physical iPhone/Safari, macOS/Windows, accessibility assistive technology, full cross-browser or independent editor adoption claims. Browser codecs and image encoders vary. The tool reviews measurable conditions, not subjective content quality or device compatibility. No user/client files were involved.
+
+Repeat: `python3 -B -m unittest discover -s tests -v` and `node --test tests/*.mjs`. For a supported browser, run `scripts/toolkit_acceptance.py` against the served hub (see script header), and the full-workspace smoke scripts: `browser_smoke.py`, `interface_smoke.py`, `picture_smoke.py`, and `delivery_smoke.py`.
+
+---
+
 # Verification: CutCheck 0.3.0
 
 **48 automated tests** exercise cue parsing, Unicode, nested overlaps, rebasing and boundary conditions, unmodified sources, optional audio signal detection, real ffprobe inspection, loopback requests and temporary-media cleanup after success/error. The Linux test run used Python 3.12 and FFmpeg/ffprobe with no skipped media tests.

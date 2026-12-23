@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 
-VERSION = '0.3.0'
+VERSION = '0.4.0'
 STAMP = r'(\d{2,}):([0-5]\d):([0-5]\d)[,\.](\d{3})'
 TIMING = re.compile(r'^' + STAMP + r'\s*-->\s*' + STAMP + r'$')
 TAGS = re.compile(r'</?(?:i|b|u)>', re.I)
@@ -60,6 +60,16 @@ def audit_srt(raw, opts, duration_ms, add):
             cps = len(text)*1000/span
             if cps > opts.max_cps:
                 add('warning', 'reading_pace', f'{cps:.1f} code points/sec (target ≤ {opts.max_cps:g}).', n, start)
+        # Optional line layout checks use nonempty, normalized visible lines.
+        visible_lines = [' '.join(TAGS.sub('', line).split()) for line in lines[1:]]
+        visible_lines = [line for line in visible_lines if line]
+        max_lines = getattr(opts, 'max_lines', 0)
+        max_line_chars = getattr(opts, 'max_line_chars', 0)
+        if max_lines and len(visible_lines) > max_lines:
+            add('warning', 'too_many_lines', f'{len(visible_lines)} visible lines (target ≤ {max_lines}).', n, start)
+        longest = max(map(len, visible_lines), default=0)
+        if max_line_chars and longest > max_line_chars:
+            add('warning', 'long_caption_line', f'Longest line: {longest} code points (target ≤ {max_line_chars}).', n, start)
         if span < opts.min_cue_ms:
             add('warning', 'short_cue', f'Display time {span} ms (target ≥ {opts.min_cue_ms}).', n, start)
     return valid
@@ -133,7 +143,31 @@ def inspect_media(data, opts, add):
             add('warning', 'video_codec', 'Video is not H.264; check target player compatibility.')
         if a and a.get('codec_name') != 'aac':
             add('warning', 'audio_codec', 'Audio is not AAC; check target player compatibility.')
+    # Display dimensions are meaningful only for a known cardinal rotation and valid SAR.
+    display_w = display_h = None
+    if orientation != 'unknown' and sar not in ('N/A', '0:1'):
+        try:
+            sn, sd = map(int, (sar or '1:1').split(':'))
+            if sn > 0 and sd > 0:
+                display_w, display_h = round(dw, 6), round(dh, 6)
+        except (ValueError, ZeroDivisionError):
+            pass
+    def rate(value):
+        try:
+            n, d = map(int, value.split('/'))
+            result = n / d
+            return round(result, 6) if math.isfinite(result) and 0 < result <= 1000 else None
+        except (AttributeError, ValueError, ZeroDivisionError, OverflowError):
+            return None
+    def posint(value):
+        try:
+            n = int(value)
+            return n if n > 0 else None
+        except (ValueError, TypeError, OverflowError):
+            return None
     return dict(duration_ms=duration, width=w, height=h, rotation_deg=rotation,
+                display_width=display_w, display_height=display_h, avg_fps=rate(v.get('avg_frame_rate')),
+                audio_sample_rate=posint(a.get('sample_rate')), audio_channels=posint(a.get('channels')),
                 sample_aspect_ratio=sar, orientation=orientation, video_codec=v.get('codec_name'),
                 audio_codec=a.get('codec_name'), audio_tracks=len(audios))
 

@@ -12,7 +12,9 @@ from picture_review import measure_picture
 ROOT=Path(__file__).resolve().parent
 MAX_MEDIA=256*1024*1024
 PICTURE_SLOT=threading.BoundedSemaphore(1)
-FILES={'/':('web/index.html','text/html; charset=utf-8'),'/app.js':('web/app.js','application/javascript; charset=utf-8'),'/style.css':('web/style.css','text/css; charset=utf-8')}
+FILES={'/':('web/hub.html','text/html; charset=utf-8'),'/cutcheck':('web/index.html','text/html; charset=utf-8'),'/app.js':('web/app.js','application/javascript; charset=utf-8'),'/style.css':('web/style.css','text/css; charset=utf-8'),'/hub.css':('web/hub.css','text/css; charset=utf-8')}
+for filename in ('hub.js','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js'):
+    FILES['/'+filename]=('web/'+filename,'application/javascript; charset=utf-8')
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
@@ -26,7 +28,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(body)))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
         self.end_headers()
         try: self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError): pass
@@ -39,7 +41,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in FILES:return self.reply(404,{'error':'Not found.'})
         rel,typ=FILES[self.path]
         body=(ROOT/rel).read_bytes()
-        if self.path=='/':body=body.replace(b'__SESSION_TOKEN__',self.server.token.encode())
+        if self.path=='/cutcheck':body=body.replace(b'__SESSION_TOKEN__',self.server.token.encode())
         self.reply(200,body,typ)
 
     def do_POST(self):

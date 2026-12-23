@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {imageTools} from '../web/image-tools.js';
+import {captionTools} from '../web/caption-tools.js';
+import {cutcheckTools} from '../web/cutcheck-lite.js';
+import {utilityTools} from '../web/utility-tools.js';
+const tools=[...imageTools,...captionTools,...cutcheckTools,...utilityTools];
+test('15 distinct tool registrations with content and render',()=>{assert.equal(tools.length,15);assert.equal(new Set(tools.map(t=>t.id)).size,15);for(const t of tools){assert.match(t.id,/^[a-z][a-z0-9-]+$/);assert.ok(t.title&&t.description&&typeof t.render==='function');assert.ok(['Image','Captions','Editor'].includes(t.category));}});
+test('all hub entry assets are relative, no external scripts',()=>{const html=readFileSync(new URL('../web/hub.html',import.meta.url),'utf8');assert.match(html,/src="hub.js"/);assert.match(html,/href="hub.css"/);assert.doesNotMatch(html,/<script[^>]+src="https?:/);});

@@ -1,8 +1,8 @@
 # CutCheck
 
-**Catch caption and export problems before client delivery.** Pick an SRT and its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
+**Catch caption and export problems before client delivery.** Choose an SRT and/or its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
 
-**Version 0.3.0 · MIT license.** Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+**Version 0.4.0 · MIT license.** The expanded toolkit is available in the repository source; tagged stable downloads are on GitHub Releases. Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
 
 ![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
 
@@ -22,13 +22,39 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 
 **Project status:** An early-stage MIT-licensed project maintained by Aditya Anand. v0.3.0 was verified with 48 automated tests and three Chromium browser workflows on Linux using synthetic files. Native macOS/Windows and NLE integration remain to be validated; external adoption has not been established. Feedback from practicing editors is welcome. The project aims to improve based on reproducible editing problems and tests rather than add features solely for their own sake. The tool complements professional editing software; it does not replace human playback review or certify an export.
 
+## CutCheck Tools: 15 local utilities
+
+The new homepage includes a searchable catalog and dedicated workspaces for 15 local tools.
+
+![Actual 0.4.0 toolkit homepage, tested with synthetic examples](CutCheck-tools.png)
+
+![Actual image conversion workspace with a generated sample](CutCheck-image-tool.png) The browser-only app can also be hosted as static files and processes images and captions entirely on-device. No login or server-side file processing is required for those tools. The full CutCheck workspace is available from the CutCheck Lite tool when running the Python launcher.
+
+| Editor | Image | Captions |
+| --- | --- | --- |
+| CutCheck Lite (SRT + browser video metadata), frame/timecode calculator | Image format convert, resize, quality compression, crop, rotate/flip, metadata removal via re-encoding, image inspector, palette extraction, HEX/RGB convert, Base64 data URL | SRT to WebVTT, plain transcript, signed subtitle shift |
+
+Image tools support local JPEG/PNG/WebP, subject to browser decoder and encoder availability. Unsupported output formats show an error rather than mislabeling the file. Compression is not a guaranteed size target. Re-encoding removes original metadata but may add encoder-defined metadata, change image quality/color profile, or flatten animation; originals are never overwritten. Subtitle tools support simplified UTF-8 SRT and do not invent alignment or correct timing automatically. Non-drop-frame timecode is explicitly distinct from wall clock time for fractional rates. CutCheck Lite checks browser-reported media metadata only: advanced picture/audio/codec checks require the full local CutCheck app with FFmpeg.
+
+### Additional full CutCheck checks
+- Open the full workspace at `/cutcheck` from the launcher home; choose video only when no caption file is available. The report explicitly says captions were not checked. Optional audio scan flags quiet ranges for manual listening.
+- Select a delivery canvas (vertical, horizontal or square 1080) and target **average** frame rate. These are your own requested settings, not social-platform policy or a guarantee of constant frame rate. The metadata summary shows display dimensions, average FPS and audio sample rate/channels when reported.
+- Configure caption maximum line count and characters per line; both default off. Plain-text VTT and transcript downloads are offered when the caption track passes structural checks. These optional exports contain caption words, while the QA JSON and CSV omit them.
+
+### Static hosting and GitHub Pages
+The static toolkit is built from the hub source into `docs/`:
+```sh
+python3 scripts/build_static_site.py
+```
+Serve the `docs/` directory with a static HTTP server (or configure GitHub Pages to serve this folder). Buildless ES modules need HTTP(S), so avoid opening the HTML with a `file://` URL. On static hosting, CutCheck Lite runs in the browser; the advanced native workspace is a separate release download, never a hosted media backend. No personal files are part of the static build.
+
 ## Start here
 **Download:** On GitHub, choose **Code → Download ZIP** (or a release ZIP if provided), extract the ZIP, and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
 
 **Mac, step by step:**
 1. In Finder, double-click the ZIP to extract it. Inside the extracted folder, double-click **Open CutCheck.command** if your system permits it. If macOS asks you to bypass a security warning, **do not bypass it**; use Terminal below.
 2. In Terminal type `cd ` (including the space), drag the extracted **folder** from Finder into Terminal, then press Return.
-3. Run `python3 --version`, then `python3 studio.py`. The workspace opens in your browser. If it doesn't, open the exact `http://127.0.0.1:…` address printed in that Terminal window.
+3. Run `python3 --version`, then `python3 studio.py`. The tools homepage opens in your browser. Select CutCheck Lite, then Open full local CutCheck for advanced FFmpeg checks. If it doesn't, open the exact `http://127.0.0.1:…` address printed in that Terminal window.
 4. Keep Terminal open while working; press **Control+C** in it when finished.
 
 **Windows:** Extract the ZIP, open the extracted folder in File Explorer, type `powershell` in its address bar and press Enter. Run `py --version`, then `py studio.py` (or `python studio.py` if that is your Python 3 command). Keep the window open; Ctrl+C stops it.
@@ -37,9 +63,9 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 
 **Optional video and audio tools:** Subtitle checks and clip rebasing with a manually entered duration need Python only. Install **both ffprobe and ffmpeg** for inspecting a real video and running the optional sound scan. If you already use Homebrew on Mac: `brew install ffmpeg`. On Debian/Ubuntu: `sudo apt install ffmpeg`. For Windows and other setups, use a build linked from the [FFmpeg downloads page](https://ffmpeg.org/download.html); put the folder containing the executables on your PATH. Reopen Terminal and check `ffprobe -version` and `ffmpeg -version`. CutCheck never installs these tools for you.
 
-**Tested:** Linux, Python 3.12 and headless Chromium 158; desktop and phone-sized layouts, including real file selection, drag & drop, FFmpeg scans and output downloads. Native Windows, macOS, Safari and iPhone are not verified; viewport tests are not physical-device tests.
+**Tested:** Linux, Python 3.12 and headless Chromium 158; 91 automated checks and actual Chromium workflows across the toolkit and full workspace, including real file selection, image conversions, generated downloads, caption tools, browser metadata, FFmpeg scans and phone-sized layouts. Native Windows, macOS, Safari and iPhone are not verified; viewport tests are not physical-device tests.
 
-## Your first check
+## Your first full CutCheck check
 1. **Drop or choose the subtitle file.** It is checked immediately. “Try a synthetic example” needs no files.
 2. **Select the final video** for a duration/track check. FFmpeg’s **ffprobe** must be installed for this option. File badges show what has loaded or been inspected. The result updates without a separate Run button; filter the findings by errors or warnings and jump to the printed cue time in your editor. “Save QA report” creates JSON without subtitle text or source paths.
 3. **Only if the file still uses full-episode timing:** open **Clip captions → Set clip timing**, enter the exact source **in-point**, and preview. The selected export supplies clip length by default; you may instead enter the target duration. The preview shows kept, boundary-trimmed and excluded cues, checks the result against the measured export, and downloads a separate `.clip.srt`. The same file is never edited in place.
@@ -76,6 +102,7 @@ Editors have reported captions retaining sequence timing after exporting a selec
 ## Test
 ```sh
 python3 -m unittest discover -s tests -v
+node --test tests/*.mjs
 ```
 The basic UI needs only Python; media checks need FFmpeg tools. There is also an optional browser test for contributors (`scripts/browser_smoke.py`) using Playwright + Chromium with FFmpeg. If using a preinstalled Chromium, set `CHROMIUM` to its executable path. These test-only tools are not installed by the app. See QA.md for tested cases and limitations.
 
@@ -105,7 +132,7 @@ Exit **0**: no structural error (may have advisory warnings). **1**: structural/
 ```sh
 python3 cutcheck.py video.srt --media reel.mov --min-cue-ms 150 --max-cps 26 --max-gap-ms 2000 --tail-tolerance-ms 40
 ```
-Defaults are prototype editorial preferences, **not** universal accessibility or social-platform rules. Reading pace counts normalized Unicode code points including spaces, not grapheme clusters or language-specific reading effort. Word-by-word captions and music sections may trigger intentional warnings. Validate with playback and human judgment, especially for mixed Hindi/English. Simplified UTF-8 SRT is supported: optional numeric indexes, comma/period milliseconds, optional plain i/b/u tags, blank lines between cues. No WebVTT, styling extensions, dialogue alignment, cropping, millisecond speech matching, intelligibility or burned-in caption analysis. An SRT imported into an editor/player on a different timeline can be offset even when this report is clean.
+Defaults are prototype editorial preferences, **not** universal accessibility or social-platform rules. Reading pace counts normalized Unicode code points including spaces, not grapheme clusters or language-specific reading effort. Word-by-word captions and music sections may trigger intentional warnings. Validate with playback and human judgment, especially for mixed Hindi/English. Simplified UTF-8 SRT is supported: optional numeric indexes, comma/period milliseconds, optional plain i/b/u tags, blank lines between cues. No WebVTT input, styling extensions, dialogue alignment, cropping, millisecond speech matching, intelligibility or burned-in caption analysis. An SRT imported into an editor/player on a different timeline can be offset even when this report is clean.
 
 ## Troubleshooting
 - **No tab opens / connection refused:** leave the launcher running. Use the current URL printed by the process; an old bookmark may point to a different port. Do not publish or forward the loopback server.

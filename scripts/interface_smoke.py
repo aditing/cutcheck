@@ -12,7 +12,7 @@ def main():
         with tempfile.TemporaryDirectory() as td, sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True)
             p=b.new_page(viewport={'width':1280,'height':960},reduced_motion='reduce');errors=[]
-            p.on('pageerror',lambda e:errors.append(str(e)));p.goto('http://'+s.address)
+            p.on('pageerror',lambda e:errors.append(str(e)));p.goto('http://'+s.address+'/cutcheck')
             if os.getenv('START_PREVIEW'):p.screenshot(path=os.environ['START_PREVIEW'],full_page=True)
             p.keyboard.press('Tab');assert p.locator('.skip').evaluate("e=>e===document.activeElement")
             vid=Path(td)/'podcast-excerpt.mp4'
@@ -24,7 +24,7 @@ def main():
             p.get_by_text('Drop one MP4, MOV, M4V, MKV or WebM video in this area.').wait_for()
             assert p.locator('#videoBadge').inner_text()=='Not added'
             drag('video',vid.name,vid.read_bytes(),'video/mp4')
-            p.get_by_text('Video selected. Add a subtitle track to start.').wait_for()
+            p.get_by_text('Video export checked.',exact=False).wait_for()
             assert p.locator('#videoDesc').inner_text()==vid.name
             drag('srt','wrong.bin',b'bad','application/octet-stream')
             p.get_by_text('Drop one UTF-8 .srt file in this area.').wait_for()
@@ -55,7 +55,7 @@ def main():
             assert p.locator('#busy').is_hidden() and 'audio signal scan complete' in p.locator('#mediaInfo').inner_text()
             p.locator('#clearVideo').click();p.get_by_text('Subtitle only',exact=False).wait_for()
             assert p.locator('#videoBadge').inner_text()=='Optional'
-            p.locator('#clearSrt').click();p.get_by_text('Waiting for a subtitle file.').wait_for()
+            p.locator('#clearSrt').click();p.get_by_text('Waiting for a subtitle track or video.').wait_for()
             assert p.locator('#clearRow').is_hidden() and p.locator('#issues').is_hidden()
             p.locator('#srt').set_input_files({'name':'latin1.srt','mimeType':'text/plain','buffer':b'\xff'})
             p.get_by_text('This subtitle file is not UTF-8.',exact=False).wait_for()

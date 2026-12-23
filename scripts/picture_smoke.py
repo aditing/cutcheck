@@ -23,7 +23,7 @@ def main():
             b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),headless=True)
             p=b.new_page(accept_downloads=True,viewport={'width':1280,'height':940});error=[];routes=[]
             p.on('pageerror',lambda e:error.append(str(e)));p.on('request',lambda q:routes.append(q.url))
-            p.goto('http://'+srv.address)
+            p.goto('http://'+srv.address+'/cutcheck')
             p.locator('#srt').set_input_files({'name':'example-news.srt','mimeType':'text/plain','buffer':b'1\n00:00:00,000 --> 00:00:02,000\nInvented-line-for-local-test\n'})
             p.locator('#video').set_input_files(v)
             p.get_by_text('Ready to review locally.',exact=True).wait_for()

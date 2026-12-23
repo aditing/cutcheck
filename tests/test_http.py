@@ -19,7 +19,12 @@ class LoopbackTests(unittest.TestCase):
         finally:c.close()
     def test_home(self):
         st,b=self.req('GET','/')
+        self.assertEqual(st,200);self.assertIn(b'Find your next tool',b)
+        st,b=self.req('GET','/cutcheck')
         self.assertEqual(st,200);self.assertIn(b'Source files',b)
+        self.assertIn(self.server.token.encode(),b)
+        for path in ('/hub.js','/image-tools.js','/caption-tools.js','/cutcheck-lite.js','/utility-tools.js','/hub.css'):
+            self.assertEqual(self.req('GET',path)[0],200)
     def test_audit(self):
         h={'Origin':'http://'+self.server.address,'X-CutCheck':self.server.token,'Content-Type':'application/json'}
         st,b=self.req('POST','/audit',json.dumps({'srt':'00:00:00,000 --> 00:00:01,000\nx'}),h)
