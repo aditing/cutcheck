@@ -24,6 +24,8 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 
 ## CutCheck Tools: 15 local utilities
 
+**[Open the live web toolkit](https://aditing.github.io/cutcheck/)** — 15 browser-local tools, no account or file uploads.
+
 The new homepage includes a searchable catalog and dedicated workspaces for 15 local tools.
 
 ![Actual 0.4.0 toolkit homepage, tested with synthetic examples](CutCheck-tools.png)
@@ -46,7 +48,7 @@ The static toolkit is built from the hub source into `docs/`:
 ```sh
 python3 scripts/build_static_site.py
 ```
-Serve the `docs/` directory with a static HTTP server (or configure GitHub Pages to serve this folder). Buildless ES modules need HTTP(S), so avoid opening the HTML with a `file://` URL. On static hosting, CutCheck Lite runs in the browser; the advanced native workspace is a separate release download, never a hosted media backend. No personal files are part of the static build.
+The [public GitHub Pages site](https://aditing.github.io/cutcheck/) serves `main/docs`. You can also serve the `docs/` directory with a local static HTTP server. Buildless ES modules need HTTP(S), so avoid opening the HTML with a `file://` URL. On static hosting, CutCheck Lite runs in the browser; the advanced native workspace is a separate release download, never a hosted media backend. No personal files are part of the static build.
 
 ## Start here
 **Download:** On GitHub, choose **Code → Download ZIP** (or a release ZIP if provided), extract the ZIP, and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
