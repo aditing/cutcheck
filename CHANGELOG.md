@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 · Device-local PDF unlock
+- One new document workspace for authorized password removal, with a 20 MiB input cap and a new PDF download. No remote file processing or credential storage.
+- Standard PDF permissions enforced before export: restricted files require the owner password. Signed form fields are refused.
+- Vendored qpdf 12.4.2 engine, loaded only on demand. See its separate notices and checksums in `web/vendor/qpdf/`.
+
 ## 0.4.0 · Local creative toolkit
 - Searchable homepage with 15 local image, caption and editor utility workspaces.
 - Browser-only CutCheck Lite plus full local CutCheck for optional FFmpeg audio and picture scans.

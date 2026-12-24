@@ -23,7 +23,7 @@ class LoopbackTests(unittest.TestCase):
         st,b=self.req('GET','/cutcheck')
         self.assertEqual(st,200);self.assertIn(b'Source files',b)
         self.assertIn(self.server.token.encode(),b)
-        for path in ('/hub.js','/image-tools.js','/caption-tools.js','/cutcheck-lite.js','/utility-tools.js','/hub.css'):
+        for path in ('/hub.js','/image-tools.js','/caption-tools.js','/cutcheck-lite.js','/utility-tools.js','/hub.css','/pdf-tools.js','/pdf-worker.js','/vendor/qpdf/qpdf.mjs','/vendor/qpdf/qpdf.wasm'):
             self.assertEqual(self.req('GET',path)[0],200)
     def test_audit(self):
         h={'Origin':'http://'+self.server.address,'X-CutCheck':self.server.token,'Content-Type':'application/json'}

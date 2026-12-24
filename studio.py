@@ -13,7 +13,8 @@ ROOT=Path(__file__).resolve().parent
 MAX_MEDIA=256*1024*1024
 PICTURE_SLOT=threading.BoundedSemaphore(1)
 FILES={'/':('web/hub.html','text/html; charset=utf-8'),'/cutcheck':('web/index.html','text/html; charset=utf-8'),'/app.js':('web/app.js','application/javascript; charset=utf-8'),'/style.css':('web/style.css','text/css; charset=utf-8'),'/hub.css':('web/hub.css','text/css; charset=utf-8')}
-for filename in ('workspace-ux.js','hub.js','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js'):
+FILES['/vendor/qpdf/qpdf.wasm']=('web/vendor/qpdf/qpdf.wasm','application/wasm')
+for filename in ('pdf-tools.js','pdf-worker.js','vendor/qpdf/qpdf.mjs','workspace-ux.js','hub.js','image-tools.js','caption-tools.js','cutcheck-lite.js','utility-tools.js'):
     FILES['/'+filename]=('web/'+filename,'application/javascript; charset=utf-8')
 
 class Handler(BaseHTTPRequestHandler):
@@ -28,7 +29,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type',typ);self.send_header('Content-Length',str(len(body)))
         self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
-        self.send_header('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
+        # Only the PDF worker, never a page, needs WebAssembly compilation.
+        wasm=" 'wasm-unsafe-eval'" if self.path=='/pdf-worker.js' and status==200 else ''
+        self.send_header('Content-Security-Policy',f"default-src 'none'; worker-src 'self'; script-src 'self'{wasm}; style-src 'self'; connect-src 'self'; img-src 'self' blob: data:; media-src blob:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'")
         self.end_headers()
         try: self.wfile.write(body)
         except (BrokenPipeError,ConnectionResetError): pass

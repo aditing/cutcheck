@@ -20,6 +20,7 @@ async function sampleImage() {
   return new File([blob], 'cutcheck-landscape.png', {type:'image/png'});
 }
 const hints = {
+ 'pdf-unlock':'Choose a PDF, enter its known password, then download a new copy.',
  'image-convert':'Select an output format, then convert and compare the result.',
  'image-resize':'Set a width or height. Keep the aspect ratio on to avoid stretching.',
  'image-compress':'Start at 75% quality, then compare the actual file size.',
@@ -59,7 +60,7 @@ export function enhanceWorkspace(root, id) {
   let changing = 0;
   if (typeof DataTransfer === 'function') {
     const demo = make('button','sample-button',id === 'cutcheck' ? 'Try example captions' : 'Try an example');
-    demo.type = 'button'; header.insertBefore(demo,feedback);
+    demo.type = 'button'; if(id !== 'pdf-unlock') header.insertBefore(demo,feedback);
     const input = files[0], textField = root.querySelector('textarea:not([readonly])');
     // Once real inputs are selected, never replace them with a demo accidentally (including during async image generation).
     function refresh() {

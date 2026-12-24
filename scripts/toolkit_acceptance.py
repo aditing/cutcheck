@@ -13,14 +13,14 @@ def packet(tag, body):
 png=b'\x89PNG\r\n\x1a\n'+packet(b'IHDR',struct.pack('>IIBBBBB',10,8,8,2,0,0,0))+packet(b'IDAT',zlib.compress((b'\x00'+(b'\xff\x00\x00'*5+b'\x00\xff\x00'*5))*8))+packet(b'IEND',b'')
 srt=b'1\n00:00:00,100 --> 00:00:02,100\nSynthetic caption.\n'
 source={'name':'synthetic.png','mimeType':'image/png','buffer':png}; captions={'name':'synthetic.srt','mimeType':'application/x-subrip','buffer':srt}
-ids='cutcheck image-convert image-resize image-compress image-crop image-rotate image-clean image-inspect image-palette srt-to-vtt srt-transcript shift-subtitles frame-timecode color-code image-base64'.split()
+ids='cutcheck image-convert image-resize image-compress image-crop image-rotate image-clean image-inspect image-palette srt-to-vtt srt-transcript shift-subtitles frame-timecode color-code image-base64 pdf-unlock'.split()
 with sync_playwright() as runner:
     browser=getattr(runner,o.engine).launch(headless=True, **({'executable_path':o.executable} if o.executable else {}))
     ctx=browser.new_context(accept_downloads=True,viewport={'width':1280,'height':800})
     page=ctx.new_page(); page.set_default_timeout(8000); net=[]; errors=[]
     page.on('pageerror',lambda error:errors.append(str(error))); page.on('request',lambda req:net.append((req.method,req.url)))
     page.goto(o.url, wait_until='networkidle'); page.locator('.tool-card').first.wait_for()
-    expect(page.locator('.tool-card')).to_have_count(15)
+    expect(page.locator('.tool-card')).to_have_count(16)
     assert set(page.locator('.tool-card').evaluate_all("(aa) => aa.map(a => a.hash.slice(1))"))==set(ids)
     split=urlsplit(page.url); allowed=(split.scheme,split.netloc)
     def external(u):
@@ -44,8 +44,8 @@ with sync_playwright() as runner:
     page.set_viewport_size({'width':390,'height':844})
     page.locator('#search').fill('zzzz'); expect(page.locator('#noResults')).to_be_visible();page.locator('#reset').click()
     page.get_by_role('button',name='Captions',exact=True).click(); expect(page.locator('.tool-card')).to_have_count(3)
-    page.get_by_role('button',name='All',exact=True).click();expect(page.locator('.tool-card')).to_have_count(15)
-    print('PASS: all 15 routes, visible forms, search/clear/categories, overflow checks at 1280/390/320 px.')
+    page.get_by_role('button',name='All',exact=True).click();expect(page.locator('.tool-card')).to_have_count(16)
+    print('PASS: all 16 routes, visible forms, search/clear/categories, overflow checks at 1280/390/320 px.')
     for op in ('convert','resize','compress','crop','rotate','clean','inspect','palette'):
         go('image-'+op)
         file=page.locator('input[type=file]'); file.set_input_files(source);run=page.locator('button[type=submit]');expect(run).to_be_enabled()
@@ -72,7 +72,7 @@ with sync_playwright() as runner:
     # Exercise the quick-start path without a real file, as a first-time editor would.
     for i in ids:
         go(i)
-        if i not in ('color-code','frame-timecode'):
+        if i not in ('color-code','frame-timecode','pdf-unlock'):
             demo=page.locator('.sample-button');demo.focus();page.keyboard.press('Enter');expect(demo).to_be_hidden();expect(page.locator('input[type=file]').first).to_be_focused()
             run=page.locator('button[type=submit]');expect(run).to_be_enabled();run.click()
             if i.startswith('image-') and i!='image-base64': expect(page.locator('.result a[download]')).to_be_visible()
@@ -109,7 +109,7 @@ with sync_playwright() as runner:
         page.get_by_role('button',name='Copy result').click();page.get_by_label('HEX code').fill('#fff');page.evaluate("() => { window.failCopy(new Error('denied')) }");expect(page.locator('.result')).to_contain_text('Select Convert color to update the result.');page.evaluate("() => { navigator.clipboard.writeText=window.copyOriginal }")
         back();go('image-base64');page.locator('.sample-button').click();page.get_by_role('button',name='Convert to Base64').click();page.get_by_role('button',name='Copy data URL').click();assert page.evaluate("navigator.clipboard.readText()").startswith('data:image/png;base64,')
     back()
-    print('PASS: 13 generated examples, all 15 return-focus routes, multiword alias search, crop frame, drop recovery and clipboard workflows.')
+    print('PASS: 13 generated examples, all 16 return-focus routes, multiword alias search, crop frame, drop recovery and clipboard workflows.')
     assert not errors,errors
     assert not [(m,u) for m,u in net if urlsplit(u).scheme in ('http','https')],net
     print('PASS: no runtime page errors or HTTP(S) requests during tool use; startup requests all same-origin. Browser '+browser.version)

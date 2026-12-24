@@ -3,12 +3,14 @@ import {imageTools} from './image-tools.js';
 import {captionTools} from './caption-tools.js';
 import {cutcheckTools} from './cutcheck-lite.js';
 import {utilityTools} from './utility-tools.js';
-const tools=[...cutcheckTools,...imageTools,...captionTools,...utilityTools];
+import {pdfTools} from "./pdf-tools.js";
+const tools=[...cutcheckTools,...imageTools,...captionTools,...utilityTools,...pdfTools];
 const $=id=>document.getElementById(id);
-const categories=['All','Editor','Image','Captions'];
-const iconMap={'cutcheck':'QC','image-convert':'JPG','image-resize':'↔','image-compress':'KB','image-crop':'⊞','image-rotate':'90°','image-clean':'EXIF','image-inspect':'INFO','image-palette':'RGB','srt-to-vtt':'VTT','srt-transcript':'TXT','shift-subtitles':'±ms','frame-timecode':'FPS','color-code':'HEX','image-base64':'B64'};
+const categories=['All','Editor','Image','Captions','PDF'];
+const iconMap={'pdf-unlock':'PDF','cutcheck':'QC','image-convert':'JPG','image-resize':'↔','image-compress':'KB','image-crop':'⊞','image-rotate':'90°','image-clean':'EXIF','image-inspect':'INFO','image-palette':'RGB','srt-to-vtt':'VTT','srt-transcript':'TXT','shift-subtitles':'±ms','frame-timecode':'FPS','color-code':'HEX','image-base64':'B64'};
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
 const keywords={
+ 'pdf-unlock':'remove pdf password decrypt document local protected unlock',
  'cutcheck':'quality check preflight duration metadata qc video subtitles',
  'image-convert':'photo jpeg jpg png webp format change', 'image-resize':'photo scale pixels dimensions downsize',
  'image-compress':'photo reduce file size kb smaller optimize', 'image-crop':'photo trim region reframe square',

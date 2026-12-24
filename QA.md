@@ -1,3 +1,9 @@
+# Web toolkit 0.5.0: Unlock PDF
+
+On Linux Chromium 158, the dedicated end-to-end suite passed against both a static build and the Python launcher. All files were generated in memory, not bank statements or client files. The tests covered picker/drop, 320/390/1280-pixel layouts, wrong passwords, unrestricted opening passwords (RC4-128, AES-128 and AES-256), rejection of a restricted opening password, and successful export with the correct owner password. Plain files, damaged/non-PDF input, signature fields, Clear and stale-download removal were also checked. Downloaded files independently reopened with PyMuPDF: two pages, selectable text, author metadata, and no encryption dictionary. Processing only requested three fixed same-origin engine resources via GET, with no document/password in URLs or request bodies. No credentials or names appeared in console output. Physical phones and Safari are untested. Regressions: 59 Python and 34 JavaScript tests passed; all 16 catalog routes and the 13 existing generated-example workflows passed Chromium acceptance. One initial generated JPEG example timed out at the default five-second expectation; the full suite passed on rerun with a 20-second expectation.
+
+To reproduce: serve `docs/` on localhost (or run `python studio.py --no-browser`), install Playwright Python bindings and PyMuPDF for QA only, then run `python scripts/pdf_acceptance.py LOCAL_SITE_URL CHROMIUM_EXECUTABLE`. No Python dependencies are used by the published browser tool. Regenerate static assets using `python scripts/build_static_site.py`.
+
 # Toolkit UX refinement verification
 
 - 59 Python tests and 34 JavaScript tests passed. The Python launcher serves the new shared workspace module, and Pages includes the same source.
