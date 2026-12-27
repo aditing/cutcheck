@@ -2,7 +2,7 @@
 
 **Catch caption and export problems before client delivery.** Choose an SRT and/or its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
 
-**Web toolkit 0.5.0 · CutCheck code: MIT.** The optional PDF engine is distributed under its [own license and third-party notices](web/vendor/qpdf/SOURCE.md). The expanded toolkit is available in the repository source; tagged stable downloads are on GitHub Releases. Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+**Web toolkit 0.6.0 · CutCheck code: MIT.** The optional PDF engine is distributed under its [own license and third-party notices](web/vendor/qpdf/SOURCE.md). The expanded toolkit is available in the repository source; tagged stable downloads are on GitHub Releases. Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
 
 ![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
 
@@ -22,11 +22,11 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 
 **Project status:** An early-stage MIT-licensed project maintained by Aditya Anand. v0.3.0 was verified with 48 automated tests and three Chromium browser workflows on Linux using synthetic files. Native macOS/Windows and NLE integration remain to be validated; external adoption has not been established. Feedback from practicing editors is welcome. The project aims to improve based on reproducible editing problems and tests rather than add features solely for their own sake. The tool complements professional editing software; it does not replace human playback review or certify an export.
 
-## CutCheck Tools: 16 local utilities
+## CutCheck Tools: 17 local utilities
 
-**[Open the live web toolkit](https://aditing.github.io/cutcheck/)** — 16 browser-local tools, no account or file uploads.
+**[Open the live web toolkit](https://aditing.github.io/cutcheck/)** — 17 browser-local tools, no account or file uploads.
 
-Search by task (for example, **remove GPS** or **subtitle delay**) or browse by category. In 13 image, caption and editor tools, choose **Try an example** to work with a generated landscape image or two sample captions; you don’t need to provide a file. On supported browsers, you can also drop your own file onto its labeled field. The cropper outlines the selected rectangle before export, and caption, timecode, color and Base64 tools offer one-click copying. Nothing is stored between sessions.
+Search by task (for example, **remove GPS** or **subtitle delay**) or browse by category. In 14 image, caption and editor tools, choose **Try an example** to work with a generated landscape image or two sample captions; you don’t need to provide a file. On supported browsers, you can also drop your own file onto its labeled field. The cropper outlines the selected rectangle before export, and caption, timecode, color and Base64 tools offer one-click copying. Nothing is stored between sessions.
 
 ![Actual 0.4.0 toolkit homepage, tested with synthetic examples](CutCheck-tools.png)
 
@@ -34,9 +34,14 @@ Search by task (for example, **remove GPS** or **subtitle delay**) or browse by 
 
 | Editor | Image | Captions |
 | --- | --- | --- |
-| CutCheck Lite (SRT + browser video metadata), frame/timecode calculator | Image format convert, resize, quality compression, crop, rotate/flip, metadata removal via re-encoding, image inspector, palette extraction, HEX/RGB convert, Base64 data URL | SRT to WebVTT, plain transcript, signed subtitle shift |
+| CutCheck Lite (SRT + browser video metadata), frame/timecode calculator | Image format convert, resize, quality compression, crop, rotate/flip, metadata removal via re-encoding, image inspector, palette extraction, HEX/RGB convert, Base64 data URL | SRT to WebVTT, plain transcript, signed subtitle shift, SRT excerpt |
 
 Image tools support local JPEG/PNG/WebP, subject to browser decoder and encoder availability. Unsupported output formats show an error rather than mislabeling the file. Compression is not a guaranteed size target. Re-encoding removes original metadata but may add encoder-defined metadata, change image quality/color profile, or flatten animation; originals are never overwritten. Subtitle tools support simplified UTF-8 SRT and do not invent alignment or correct timing automatically. Non-drop-frame timecode is explicitly distinct from wall clock time for fractional rates. CutCheck Lite checks browser-reported media metadata only: advanced picture/audio/codec checks require the full local CutCheck app with FFmpeg.
+
+### Clip subtitles for a Reel or podcast excerpt
+[Open the SRT excerpt tool](https://aditing.github.io/cutcheck/#srt-excerpt). Paste or choose the full SRT, enter the start and end of one continuous source range, and click **Preview excerpt**. Download a separate `-excerpt.srt` with sequential cue numbers and timings relative to the source IN point. For a clip beginning at 00:01:00.000, a cue starting at 00:01:02.000 starts at 00:00:02.000 in the output. Silent gaps are preserved.
+
+IN is inclusive and OUT exclusive. Boundary cues are shortened in time, not rewritten: review the words against playback. Overlapping cues inside the selected interval and an empty result block export. Uses elapsed time, not SMPTE frames; not for speed changes, jump cuts or automatic speech alignment. Nothing is uploaded and no source is overwritten.
 
 ### Unlock PDF (document tool)
 [Open Unlock PDF](https://aditing.github.io/cutcheck/#pdf-unlock), choose or drop one PDF (up to 20 MiB), enter its known password and download a new copy. The original stays intact. The browser loads the bundled [qpdf engine](web/vendor/qpdf/SOURCE.md) only when you run the tool. The file and password are processed in a disposable local worker, never sent to a server. The output is no longer password-protected: store it accordingly.

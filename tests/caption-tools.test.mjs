@@ -4,9 +4,9 @@ import {parseSrt,srtToVtt,srtToTranscript,shiftSrt,framesToTimecode,timecodeToFr
 
 const src = '\ufeff7\r\n00:00:01,250 --> 00:00:02,750\r\n<i>नमस्ते</i> & 朋友\r\nSecond line\r\n\r\n9\r\n00:00:02,750 --> 00:00:04,000\r\n🎬 <3\r\n';
 
-test('four independent catalogue tools', () => {
-  assert.equal(captionTools.length,4);
-  assert.equal(new Set(captionTools.map(t => t.id)).size,4);
+test('five independent catalogue tools', () => {
+  assert.equal(captionTools.length,5);
+  assert.equal(new Set(captionTools.map(t => t.id)).size,5);
   assert.ok(captionTools.every(t => t.title && t.description && typeof t.render === 'function'));
 });
 test('BOM, CRLF and Unicode to playable VTT', () => {

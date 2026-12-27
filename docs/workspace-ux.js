@@ -20,6 +20,7 @@ async function sampleImage() {
   return new File([blob], 'cutcheck-landscape.png', {type:'image/png'});
 }
 const hints = {
+ 'srt-excerpt':'Set where the clip starts and ends in the original recording, then preview its rebased captions.',
  'pdf-unlock':'Choose a PDF, enter its known password, then download a new copy.',
  'image-convert':'Select an output format, then convert and compare the result.',
  'image-resize':'Set a width or height. Keep the aspect ratio on to avoid stretching.',

@@ -7,5 +7,5 @@ import {cutcheckTools} from '../web/cutcheck-lite.js';
 import {utilityTools} from '../web/utility-tools.js';
 import {pdfTools} from '../web/pdf-tools.js';
 const tools=[...pdfTools,...imageTools,...captionTools,...cutcheckTools,...utilityTools];
-test('16 distinct tool registrations with content and render',()=>{assert.equal(tools.length,16);assert.equal(new Set(tools.map(t=>t.id)).size,16);for(const t of tools){assert.match(t.id,/^[a-z][a-z0-9-]+$/);assert.ok(t.title&&t.description&&typeof t.render==='function');assert.ok(['Image','Captions','Editor','PDF'].includes(t.category));}});
+test('17 distinct tool registrations with content and render',()=>{assert.equal(tools.length,17);assert.equal(new Set(tools.map(t=>t.id)).size,17);for(const t of tools){assert.match(t.id,/^[a-z][a-z0-9-]+$/);assert.ok(t.title&&t.description&&typeof t.render==='function');assert.ok(['Image','Captions','Editor','PDF'].includes(t.category));}});
 test('all hub entry assets are relative, no external scripts',()=>{const html=readFileSync(new URL('../web/hub.html',import.meta.url),'utf8');assert.match(html,/src="hub.js"/);assert.match(html,/href="hub.css"/);assert.doesNotMatch(html,/<script[^>]+src="https?:/);});

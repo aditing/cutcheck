@@ -73,6 +73,29 @@ export function shiftSrt(raw, offset) {
   }).join('\n\n') + '\n';
 }
 
+// IN is inclusive and OUT exclusive. Keep intentional silent gaps; never infer word timing.
+export function excerptSrt(raw, inTime, outTime) {
+  function parseBound(value, name) {
+    const v = String(value).trim();
+    check(/^\d{2}:[0-5]\d:[0-5]\d[.,]\d{3}$/.test(v), name + ': enter HH:MM:SS.mmm (elapsed time, not frames).');
+    return stampMs(v.replace('.', ','));
+  }
+  const from = parseBound(inTime, 'Source IN'), to = parseBound(outTime, 'Source OUT');
+  check(to > from, 'Source OUT must be later than source IN.');
+  const cues = parseSrt(raw), blocks = [];
+  let trimmed = 0, previousEnd = 0;
+  for (const cue of cues) {
+    if (cue.end <= from || cue.start >= to) continue;
+    const start = Math.max(cue.start, from), end = Math.min(cue.end, to);
+    check(start >= previousEnd, 'Captions overlap inside the excerpt. Review the source timings before downloading.');
+    previousEnd = end;
+    if (start !== cue.start || end !== cue.end) trimmed++;
+    blocks.push((blocks.length + 1) + '\n' + stamp(start - from) + ' --> ' + stamp(end - from) + '\n' + cue.text);
+  }
+  check(blocks.length, 'No captions intersect this excerpt. Check your source IN and OUT.');
+  return {srt: blocks.join('\n\n') + '\n', kept: blocks.length, trimmed, excluded: cues.length - blocks.length};
+}
+
 export const frameRates = Object.freeze({
   '23.976': [24000,1001], '24': [24,1], '25': [25,1], '29.97': [30000,1001],
   '30': [30,1], '50': [50,1], '59.94': [60000,1001], '60': [60,1]
@@ -123,9 +146,9 @@ function feedback() {
   return status;
 }
 function renderCaptions(container, kind) {
-  const isShift = kind === 'shift';
-  const title = {vtt:'Convert to WebVTT', transcript:'Extract transcript', shift:'Shift captions'}[kind];
-  const ext = {vtt:'vtt', transcript:'txt', shift:'srt'}[kind];
+  const isShift = kind === 'shift', isClip = kind === 'clip';
+  const title = {vtt:'Convert to WebVTT', transcript:'Extract transcript', shift:'Shift captions', clip:'Preview excerpt'}[kind];
+  const ext = {vtt:'vtt', transcript:'txt', shift:'srt', clip:'srt'}[kind];
   const form = el('form','tool-form'), picker = el('input'), input = el('textarea');
   picker.type = 'file'; picker.accept = '.srt,application/x-subrip,text/plain';
   field(form,'Choose an SRT file (optional)',picker);
@@ -133,8 +156,13 @@ function renderCaptions(container, kind) {
   input.placeholder = '1\n00:00:01,000 --> 00:00:03,000\nYour caption here';
   field(form,'SRT captions',input);
   form.append(el('p','hint','Choose a UTF-8 .srt or paste captions. Use blank lines between cues. Maximum 2 MiB or 10,000 cues.'));
-  let offset;
-  if (isShift) {
+  let offset, start, end;
+  if (isClip) {
+    start = field(form, 'Source IN (inclusive)', el('input'));
+    end = field(form, 'Source OUT (exclusive)', el('input'));
+    start.value = '00:00:01.000'; end.value = '00:00:05.000';
+    form.append(el('p','hint','One continuous excerpt at normal speed. Use elapsed HH:MM:SS.mmm from the source timeline. Clip edges trim timing, not words; review any boundary captions.'));
+  } else if (isShift) {
     offset = el('input'); offset.type = 'text'; offset.value = '500'; offset.placeholder = 'e.g. -500';
     field(form,'Offset in milliseconds (+ later, − earlier)',offset);
     form.append(el('p','hint','If any cue would cross zero, nothing is changed.'));
@@ -148,11 +176,11 @@ function renderCaptions(container, kind) {
   output.style.whiteSpace = 'pre-wrap'; output.style.overflowWrap = 'anywhere'; output.hidden = true;
   form.append(status,output); container.append(form);
   let result = '', base = 'captions', ticket = 0;
-  const copy = copyAction('Copy '+(kind==='transcript'?'transcript':kind==='vtt'?'WebVTT':'shifted SRT'),()=>result,msg=>{status.textContent=msg;});
+  const copy = copyAction('Copy '+(kind==='transcript'?'transcript':kind==='vtt'?'WebVTT':isClip?'excerpt SRT':'shifted SRT'),()=>result,msg=>{status.textContent=msg;});
   copy.disabled=true;actions.append(copy);
   function reset() { result = ''; copy.disabled=save.disabled = true; status.textContent = ''; output.hidden = true; output.textContent = ''; }
   input.addEventListener('input', () => { ticket++; run.disabled = false; base = 'captions'; picker.value = ''; reset(); });
-  if (offset) offset.addEventListener('input',reset);
+  for (const control of [offset, start, end]) control?.addEventListener('input',reset);
   picker.addEventListener('change', async () => {
     const file = picker.files[0]; const epoch = ++ticket; reset(); run.disabled = false;
     if (!file) return;
@@ -171,17 +199,18 @@ function renderCaptions(container, kind) {
   form.addEventListener('submit', event => {
     event.preventDefault(); if (run.disabled) return; reset();
     try {
-      result = isShift ? shiftSrt(input.value,offset.value) : kind === 'vtt' ? srtToVtt(input.value) : srtToTranscript(input.value);
+      const excerpt = isClip ? excerptSrt(input.value, start.value, end.value) : null;
+      result = excerpt ? excerpt.srt : isShift ? shiftSrt(input.value,offset.value) : kind === 'vtt' ? srtToVtt(input.value) : srtToTranscript(input.value);
       const limited = result.length > 5000;
       output.textContent = limited ? result.slice(0,5000) + '\n…' : result;
       output.hidden = false; copy.disabled=save.disabled = false;
-      status.textContent = 'Ready to download.' + (limited ? ' Showing the first 5,000 characters; the download includes everything.' : '');
+      status.textContent = (excerpt ? 'Kept: ' + excerpt.kept + ' · Boundary-trimmed: ' + excerpt.trimmed + ' · Excluded: ' + excerpt.excluded + '.' : 'Ready to download.') + (limited ? ' Showing the first 5,000 characters; the download includes everything.' : '');
     } catch (err) { status.textContent = err.message; }
   });
   save.addEventListener('click', () => {
     if (!result) return;
     const url = URL.createObjectURL(new Blob([result], {type: kind === 'vtt' ? 'text/vtt;charset=utf-8' : 'text/plain;charset=utf-8'}));
-    const a = el('a'); a.href = url; a.download = base + (isShift ? '-shifted' : '') + '.' + ext;
+    const a = el('a'); a.href = url; a.download = base + (isClip ? '-excerpt' : isShift ? '-shifted' : '') + '.' + ext;
     form.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
   });
 }
@@ -218,6 +247,7 @@ function renderTimecode(container) {
 export const captionTools = [
   {id:'srt-to-vtt', title:'SRT to WebVTT', category:'Captions', description:'Turn subtitle cues into a browser-ready .vtt file.', render:c => renderCaptions(c,'vtt')},
   {id:'srt-transcript', title:'Subtitle transcript', category:'Captions', description:'Extract readable text from an SRT without its timestamps.', render:c => renderCaptions(c,'transcript')},
+  {id:'srt-excerpt', title:'Clip subtitles to an excerpt', category:'Captions', description:'Keep one source range and retime its SRT captions for the shorter clip.', render:c => renderCaptions(c,'clip')},
   {id:'shift-subtitles', title:'Shift subtitle timing', category:'Captions', description:'Move every caption earlier or later by an exact offset.', render:c => renderCaptions(c,'shift')},
   {id:'frame-timecode', title:'Frame & timecode calculator', category:'Editor', description:'Convert frame counts to non-drop-frame timecode and back.', render:renderTimecode}
 ];

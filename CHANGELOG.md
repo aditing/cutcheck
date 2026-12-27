@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0 · Caption excerpts in the browser
+- Clip a full SRT to one continuous source interval, preview the exact rebased captions, and export a separate SRT without installing Python.
+- Reports kept, excluded and boundary-trimmed cues; preserves text and pauses. No account, upload, or new dependency.
+
 ## 0.5.0 · Device-local PDF unlock
 - One new document workspace for authorized password removal, with a 20 MiB input cap and a new PDF download. No remote file processing or credential storage.
 - Standard PDF permissions enforced before export: restricted files require the owner password. Signed form fields are refused.

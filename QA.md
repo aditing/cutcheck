@@ -1,3 +1,9 @@
+# Web toolkit 0.6.0: SRT excerpts
+
+Tested on Linux with synthetic captions: 59 Python tests and 38 JavaScript tests. The excerpt cases cover half-open intervals, partial edge cues, silent gaps, Unicode/multiline text, output renumbering, invalid ranges, overlapping selections and empty results.
+
+The Chromium toolkit acceptance script opens the catalog, chooses an SRT, sets both source boundaries, previews the kept/trimmed/excluded counts, downloads the excerpt and compares its bytes with the expected SRT. Editing an endpoint invalidates the previous download. It also checks the catalog at 320, 390 and 1280 px. This is browser testing, not verification on a physical phone or in an NLE.
+
 # Web toolkit 0.5.0: Unlock PDF
 
 On Linux Chromium 158, the dedicated end-to-end suite passed against both a static build and the Python launcher. All files were generated in memory, not bank statements or client files. The tests covered picker/drop, 320/390/1280-pixel layouts, wrong passwords, unrestricted opening passwords (RC4-128, AES-128 and AES-256), rejection of a restricted opening password, and successful export with the correct owner password. Plain files, damaged/non-PDF input, signature fields, Clear and stale-download removal were also checked. Downloaded files independently reopened with PyMuPDF: two pages, selectable text, author metadata, and no encryption dictionary. Processing only requested three fixed same-origin engine resources via GET, with no document/password in URLs or request bodies. No credentials or names appeared in console output. Physical phones and Safari are untested. Regressions: 59 Python and 34 JavaScript tests passed; all 16 catalog routes and the 13 existing generated-example workflows passed Chromium acceptance. One initial generated JPEG example timed out at the default five-second expectation; the full suite passed on rerun with a 20-second expectation.
