@@ -2,7 +2,17 @@
 
 **Catch caption and export problems before client delivery.** Choose an SRT and/or its final video: CutCheck compares caption end times to the measured export, checks cadence and reading pace, and reports missing tracks. If captions still use a longer episode’s timeline, it can create a separate SRT for one continuous excerpt.
 
-**Web toolkit 0.6.0 · CutCheck code: MIT.** The optional PDF engine is distributed under its [own license and third-party notices](web/vendor/qpdf/SOURCE.md). The expanded toolkit is available in the repository source; tagged stable downloads are on GitHub Releases. Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+**Web toolkit 0.6.0 · CutCheck code: MIT.** The optional PDF engine is distributed under its [own license and third-party notices](web/vendor/qpdf/SOURCE.md). The web toolkit is the current version; the latest tagged local release is v0.3.0. To run the current toolkit and full local workspace together, download the main-branch source below. Runs on your computer; no cloud service, subscription, API key or account. No Python packages to install.
+
+## Choose how to start
+
+| I need to… | Use this |
+| --- | --- |
+| Convert or resize images, rebase an SRT excerpt, or check captions and basic browser video metadata | **[Open the current web toolkit (v0.6.0)](https://aditing.github.io/cutcheck/)** — 17 tools, no install or account. |
+| Scan a finished export for black frames, freezes, audio near-silence, or advanced codec/track metadata | **[Download the current source ZIP](https://github.com/aditing/cutcheck/archive/refs/heads/main.zip)** and follow [local setup](#start-here). Python is required; media scans also require FFmpeg. |
+| Use a reproducible older tagged release | **[Download v0.3.0](https://github.com/aditing/cutcheck/releases/tag/v0.3.0)** — this is the earlier export-review release, not the 17-tool web toolkit. |
+
+Both current workflows process media locally; the hosted toolkit does not include the full FFmpeg scans.
 
 ![CutCheck workspace with separate subtitle and video drop zones](CutCheck-start.png)
 
@@ -18,9 +28,9 @@ CutCheck is a local, open-source pre-delivery quality-control utility for video 
 | Dialogue may drop out during a caption | Optional local near-silence check flags suspect passages for listening. |
 | Findings are difficult to hand off | Seek to a warning in the local preview; export a CSV checklist or JSON report. |
 
-**Try it and verify it:** [Download the latest release](https://github.com/aditing/cutcheck/releases/latest) · [Reproduce the test suite and see its coverage](QA.md) · [Report an issue](https://github.com/aditing/cutcheck/issues) · [Maintenance checklist](MAINTENANCE.md).
+**Try it and verify it:** [Open the web toolkit](https://aditing.github.io/cutcheck/) · [Reproduce the test suite and see its coverage](QA.md) · [Report an issue](https://github.com/aditing/cutcheck/issues) · [Maintenance checklist](MAINTENANCE.md).
 
-**Project status:** An early-stage MIT-licensed project maintained by Aditya Anand. v0.3.0 was verified with 48 automated tests and three Chromium browser workflows on Linux using synthetic files. Native macOS/Windows and NLE integration remain to be validated; external adoption has not been established. Feedback from practicing editors is welcome. The project aims to improve based on reproducible editing problems and tests rather than add features solely for their own sake. The tool complements professional editing software; it does not replace human playback review or certify an export.
+**Project status:** An early-stage MIT-licensed project maintained by Aditya Anand. v0.6.0 was verified with 97 automated tests and Chromium toolkit acceptance on Linux using synthetic files; see [QA](QA.md) for coverage and earlier release-specific results. Native macOS/Windows and NLE integration remain to be validated; external adoption has not been established. Feedback from practicing editors is welcome. The project aims to improve based on reproducible editing problems and tests rather than add features solely for their own sake. The tool complements professional editing software; it does not replace human playback review or certify an export.
 
 ## CutCheck Tools: 17 local utilities
 
@@ -58,10 +68,10 @@ The static toolkit is built from the hub source into `docs/`:
 ```sh
 python3 scripts/build_static_site.py
 ```
-The [public GitHub Pages site](https://aditing.github.io/cutcheck/) serves `main/docs`. You can also serve the `docs/` directory with a local static HTTP server. Buildless ES modules need HTTP(S), so avoid opening the HTML with a `file://` URL. On static hosting, CutCheck Lite runs in the browser; the advanced native workspace is a separate release download, never a hosted media backend. No personal files are part of the static build.
+The [public GitHub Pages site](https://aditing.github.io/cutcheck/) serves `main/docs`. You can also serve the `docs/` directory with a local static HTTP server. Buildless ES modules need HTTP(S), so avoid opening the HTML with a `file://` URL. On static hosting, CutCheck Lite runs in the browser; the advanced workspace runs from the local Python launcher in the repository source (or an older tagged release), never a hosted media backend. No personal files are part of the static build.
 
 ## Start here
-**Download:** On GitHub, choose **Code → Download ZIP** (or a release ZIP if provided), extract the ZIP, and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
+**Download:** For the current v0.6.0 toolkit plus the full local workspace, [download the main-branch ZIP](https://github.com/aditing/cutcheck/archive/refs/heads/main.zip) (or choose **Code → Download ZIP**). The older tagged v0.3.0 release does not contain the current toolkit. Extract the ZIP and open the folder containing `studio.py`. Do not run from inside a compressed archive. Use a currently supported Python 3; Python 3.12 is the version tested here. Download it from [Python.org](https://www.python.org/downloads/) if needed.
 
 **Mac, step by step:**
 1. In Finder, double-click the ZIP to extract it. Inside the extracted folder, double-click **Open CutCheck.command** if your system permits it. If macOS asks you to bypass a security warning, **do not bypass it**; use Terminal below.
@@ -75,7 +85,7 @@ The [public GitHub Pages site](https://aditing.github.io/cutcheck/) serves `main
 
 **Optional video and audio tools:** Subtitle checks and clip rebasing with a manually entered duration need Python only. Install **both ffprobe and ffmpeg** for inspecting a real video and running the optional sound scan. If you already use Homebrew on Mac: `brew install ffmpeg`. On Debian/Ubuntu: `sudo apt install ffmpeg`. For Windows and other setups, use a build linked from the [FFmpeg downloads page](https://ffmpeg.org/download.html); put the folder containing the executables on your PATH. Reopen Terminal and check `ffprobe -version` and `ffmpeg -version`. CutCheck never installs these tools for you.
 
-**Tested:** Linux, Python 3.12 and headless Chromium 158; 91 automated checks and actual Chromium workflows across the toolkit and full workspace, including real file selection, image conversions, generated downloads, caption tools, browser metadata, FFmpeg scans and phone-sized layouts. Native Windows, macOS, Safari and iPhone are not verified; viewport tests are not physical-device tests.
+**Tested:** Linux, Python 3.12 and headless Chromium; see [QA](QA.md) for release-specific automated checks and actual Chromium workflows across the toolkit and full workspace, including real file selection, image conversions, generated downloads, caption tools, browser metadata, FFmpeg scans and phone-sized layouts. Native Windows, macOS, Safari and iPhone are not verified; viewport tests are not physical-device tests.
 
 ## Your first full CutCheck check
 1. **Drop or choose the subtitle file.** It is checked immediately. “Try a synthetic example” needs no files.
